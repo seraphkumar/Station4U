@@ -16,7 +16,10 @@ You can mix them: for example YouTube through its API and TikTok and Instagram t
 
 ## Set it up
 
-You do not need to know how to code. Open this folder in Claude Code and say:
+You do not need to know how to code. You need a computer, a free Cloudflare account (Claude helps you make one) and Claude Code.
+
+1. Get your own copy: on this repo's GitHub page press **Use this template** (or Code, Download ZIP), then open the folder in Claude Code.
+2. Say:
 
 > Set up my Station. Follow SETUP.md.
 
