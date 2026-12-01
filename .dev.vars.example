@@ -1,0 +1,6 @@
+# Copy to .dev.vars for the local preview only. Never commit .dev.vars.
+# STATION_DEV=1 skips the login on localhost; a deploy never uploads this file.
+STATION_DEV=1
+MCP_SECRET=local-only-secret
+# A Bearer token for trying the MCP server locally (curl, or claude mcp add --header).
+MCP_TOKEN=local-only-token

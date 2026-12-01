@@ -1,0 +1,20 @@
+{
+  "name": "station4u",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "preview": "sh scripts/preview.sh",
+    "deploy": "npm run typecheck && npm test && vite build && wrangler deploy",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "typecheck": "wrangler types > /dev/null && tsc --noEmit -p tsconfig.worker.json",
+    "test": "node --test src/server/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.5",
+    "wrangler": "^4.155.0"
+  }
+}

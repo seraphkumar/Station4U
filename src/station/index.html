@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="darkreader-lock">
+<title>Station</title>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f2f2f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1c1e" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Station">
+<!-- "default", not "black-translucent": the page starts under the status bar instead of behind it. -->
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<!-- The Station's own icon; source src/station/public/icon.svg; the browser tab uses favicon.svg, the same icon with rounded corners; the top left button uses mark.svg, the chrome star and orbit with no plate. -->
+<link rel="icon" href="/station/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/station/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/station/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<!-- The page's two data calls start now, alongside the script, instead of after it has downloaded and run. -->
+<link rel="preload" href="/api/station/docs" as="fetch" crossorigin>
+<link rel="preload" href="/api/station/live" as="fetch" crossorigin>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="app">
+  <div class="mainwrap">
+    <header class="toolbar">
+      <div class="toolbar-in">
+        <button class="recbtn glass" id="recBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Top records" title="Top records"><img src="/station/mark.svg" alt="" width="30" height="30"></button>
+        <nav class="viewnav glass" id="viewnav" aria-label="Views"></nav>
+        <div class="capsule glass">
+          <button class="switch theme" id="themeSwitch" type="button" role="switch" aria-checked="false" aria-label="Dark mode" title="Dark mode"><svg class="sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.6v1.6M8 12.8v1.6M1.6 8h1.6M12.8 8h1.6M3.5 3.5l1.1 1.1M11.4 11.4l1.1 1.1M3.5 12.5l1.1-1.1M11.4 4.6l1.1-1.1"/></svg><svg class="moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 10.2A5.6 5.6 0 0 1 5.8 2.8a5.6 5.6 0 1 0 7.4 7.4z"/></svg><span class="knob"></span></button>
+        </div>
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+      <div id="view">
+      <div class="skel" aria-busy="true" aria-label="Loading your numbers"><div class="grid g4"><div class="group sk"></div><div class="group sk"></div><div class="group sk"></div><div class="group sk"></div></div><div class="group sk tall"></div><div class="group sk"></div></div>
+      </div>
+    </main>
+  </div>
+</div>
+<div id="tip" class="tip" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<dialog id="cmsDlg" class="dlg" aria-labelledby="dlgT"></dialog>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

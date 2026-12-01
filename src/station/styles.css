@@ -1,0 +1,734 @@
+/* Source-list sidebar with tinted icons, a translucent toolbar, group boxes on a window-gray canvas,
+   capsule buttons and segmented controls, rounded text fields, zebra tables. Type is the macOS scale
+   scaled up one step so it reads at arm's length: Large Title 30/700 view title Title 1 22/700 section
+   header (h2) Title 2 18/600 card title (h3) Headline 15/600 Body 15/400 everything else, line-height 1.5
+   Callout 14 secondary lines, badges, table headers Footnote 13 the smallest text on the page (chart axes,
+   fine print) Nothing is set below 13px. Secondary ink is at least 4.5:1 on its surface in both modes, and
+   every status is a word plus a color, never a color alone. Colors: one accent (system blue) for links and
+   primary actions, the Apple system palette for metrics and the sidebar icons (--blue … --brown), and
+   good/warn/bad for status. --c1 to --c6 map the chart series onto the palette. */
+:root{box-sizing:border-box}
+img{max-width:100%}
+[hidden]:not([hidden=until-found i]){display:none!important}
+
+:root{
+  --bg:#f2f2f6; --card:#ffffff; --card2:#f5f5f7; --side:rgba(246,246,248,.86); --nav:rgba(248,248,250,.84); --glass:rgba(255,255,255,.55); --glass-on:rgba(255,255,255,.92); --glass-hover:rgba(255,255,255,.5); --glass-edge:rgba(255,255,255,.7); --glass-hi:rgba(255,255,255,.9); --glass-lo:rgba(0,0,0,.05);
+  --ink:#1d1d1f; --ink2:#515154; --ink3:#6e6e73;
+  --line:rgba(0,0,0,.16); --line2:rgba(0,0,0,.3); --hair:rgba(0,0,0,.1);
+  --fill:rgba(0,0,0,.045); --fill2:rgba(0,0,0,.075); --fill3:rgba(0,0,0,.12);
+  --accent:#0088ff; --accent-hi:#1a94ff; --link:#0066cc; --on-accent:#ffffff; --accent-soft:rgba(0,136,255,.13); --ring:rgba(0,136,255,.45);
+  --seg-on:#ffffff; --nav-on:#e6e6e6; --seg-sep:rgba(0,0,0,.25); --chip-on:#1d1d1f; --chip-on-ink:#ffffff; --switch-off:rgba(0,0,0,.16);
+  --good:#1b7f37; --bad:#c41e3a; --warn:#8a5a00; --orange-ink:#a84f00;
+  --good-fill:#34c759; --warn-fill:#ff9f0a; --bad-fill:#ff3b30;
+  --red:#ff3b30; --orange:#ff9500; --yellow:#ffcc00; --green:#34c759; --mint:#00c7be; --teal:#30b0c7; --cyan:#32ade6; --blue:#0088ff; --indigo:#5856d6; --purple:#af52de; --pink:#ff2d55; --brown:#a2845e;
+  --gold:#c99400; --silver:#8e8e93; --bronze:#b06a2c;
+  --c1:var(--blue); --c2:var(--orange); --c3:var(--green); --c4:var(--indigo); --c5:var(--pink); --c6:#8e8e93;
+  --sp:#1db954; --sp-ink:#117a37; --am:#fa243c; --am-ink:#c8102e;
+  --seq1:#a6cdff; --seq2:#5aa3ff; --seq3:var(--blue); --seq4:#0050b3;
+  --tier1:#0b2e7a; --tier2:#0a55d6; --tier3:#0a8cff; --tier4:#00c6ff; --tier-off:rgba(0,0,0,.14);
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 0 0 1px var(--hair); --pop:0 16px 48px rgba(0,0,0,.2),0 0 0 1px rgba(0,0,0,.08);
+  --btn-bg:rgba(0,0,0,.075); --btn-line:transparent; --btn-shadow:none;
+  --f:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --fd:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --r-card:12px; --r-cell:10px; --r-field:9px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1c1c1e; --card:#28282b; --card2:#323235; --side:rgba(32,32,34,.9); --nav:rgba(34,34,36,.86); --glass:rgba(44,44,48,.5); --glass-on:rgba(255,255,255,.14); --glass-hover:rgba(255,255,255,.08); --glass-edge:rgba(255,255,255,.12); --glass-hi:rgba(255,255,255,.14); --glass-lo:rgba(0,0,0,.3);
+    --ink:#f5f5f7; --ink2:#b4b4b9; --ink3:#9a9aa0;
+    --line:rgba(255,255,255,.18); --line2:rgba(255,255,255,.32); --hair:rgba(255,255,255,.1);
+    --fill:rgba(255,255,255,.06); --fill2:rgba(255,255,255,.1); --fill3:rgba(255,255,255,.16);
+    --accent:#0091ff; --accent-hi:#2b9fff; --link:#409cff; --accent-soft:rgba(0,145,255,.22); --ring:rgba(0,145,255,.55);
+    --seg-on:#4a4a4e; --nav-on:rgba(255,255,255,.16); --seg-sep:rgba(255,255,255,.25); --chip-on:#f5f5f7; --chip-on-ink:#1d1d1f; --switch-off:rgba(255,255,255,.22);
+    --good:#4cd964; --bad:#ff6b6b; --warn:#ffbf47; --orange-ink:#ff9f0a;
+    --good-fill:#30d158; --warn-fill:#ff9f0a; --bad-fill:#ff453a;
+    --red:#ff453a; --orange:#ff9f0a; --yellow:#ffd60a; --green:#30d158; --mint:#63e6e2; --teal:#40c8e0; --cyan:#64d2ff; --blue:#0091ff; --indigo:#5e5ce6; --purple:#bf5af2; --pink:#ff375f; --brown:#ac8e68;
+    --gold:#ffd60a; --silver:#c7c7cc; --bronze:#d68f52;
+    --c6:#98989d;
+    --sp:#1ed760; --sp-ink:#1ed760; --am:#ff4e63; --am-ink:#ff6b7d;
+    --seq1:#1b4b8a; --seq2:#2a6fd0; --seq3:var(--blue); --seq4:#7cc0ff;
+    --tier1:#2349a8; --tier2:#2f74f0; --tier3:#2fa4ff; --tier4:#3ce6ff; --tier-off:rgba(255,255,255,.2);
+    --shadow:0 0 0 1px var(--hair); --pop:0 16px 48px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.12);
+    --btn-bg:rgba(255,255,255,.1); --btn-line:transparent; --btn-shadow:none;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1c1c1e; --card:#28282b; --card2:#323235; --side:rgba(32,32,34,.9); --nav:rgba(34,34,36,.86); --glass:rgba(44,44,48,.5); --glass-on:rgba(255,255,255,.14); --glass-hover:rgba(255,255,255,.08); --glass-edge:rgba(255,255,255,.12); --glass-hi:rgba(255,255,255,.14); --glass-lo:rgba(0,0,0,.3);
+  --ink:#f5f5f7; --ink2:#b4b4b9; --ink3:#9a9aa0;
+  --line:rgba(255,255,255,.18); --line2:rgba(255,255,255,.32); --hair:rgba(255,255,255,.1);
+  --fill:rgba(255,255,255,.06); --fill2:rgba(255,255,255,.1); --fill3:rgba(255,255,255,.16);
+  --accent:#0091ff; --accent-hi:#2b9fff; --link:#409cff; --accent-soft:rgba(0,145,255,.22); --ring:rgba(0,145,255,.55);
+  --seg-on:#4a4a4e; --nav-on:rgba(255,255,255,.16); --seg-sep:rgba(255,255,255,.25); --chip-on:#f5f5f7; --chip-on-ink:#1d1d1f; --switch-off:rgba(255,255,255,.22);
+  --good:#4cd964; --bad:#ff6b6b; --warn:#ffbf47; --orange-ink:#ff9f0a;
+  --good-fill:#30d158; --warn-fill:#ff9f0a; --bad-fill:#ff453a;
+  --red:#ff453a; --orange:#ff9f0a; --yellow:#ffd60a; --green:#30d158; --mint:#63e6e2; --teal:#40c8e0; --cyan:#64d2ff; --blue:#0091ff; --indigo:#5e5ce6; --purple:#bf5af2; --pink:#ff375f; --brown:#ac8e68;
+  --gold:#ffd60a; --silver:#c7c7cc; --bronze:#d68f52;
+  --c6:#98989d;
+  --sp:#1ed760; --sp-ink:#1ed760; --am:#ff4e63; --am-ink:#ff6b7d;
+  --seq1:#1b4b8a; --seq2:#2a6fd0; --seq3:var(--blue); --seq4:#7cc0ff;
+  --tier1:#2349a8; --tier2:#2f74f0; --tier3:#2fa4ff; --tier4:#3ce6ff; --tier-off:rgba(255,255,255,.2);
+  --shadow:0 0 0 1px var(--hair); --pop:0 16px 48px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.12);
+  --btn-bg:rgba(255,255,255,.1); --btn-line:transparent; --btn-shadow:none;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);font-size:15px;line-height:1.5;letter-spacing:-.005em;-webkit-font-smoothing:antialiased;min-width:1100px}
+.num{font-variant-numeric:tabular-nums}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+/* The focus ring is the macOS one: a soft blue halo, on anything you can land on with the keyboard. */
+:focus-visible{outline:none;box-shadow:0 0 0 3.5px var(--ring)!important}
+.skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--accent);color:#fff;padding:10px 16px;border-radius:999px;font-weight:600}
+.skip:focus{top:12px;text-decoration:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- Window: toolbar with the views, then content ---------- */
+.app{min-height:100%}
+/* Liquid glass: the views float in one glass capsule over the page, and the
+   dark mode switch sits in a small glass capsule of its own. The page scrolls
+   underneath and shows through, blurred. The current view is a brighter glass
+   pill, its icon and word blue. */
+.viewnav{grid-column:2;justify-self:center;display:flex;gap:2px;padding:3px;border-radius:999px}
+.glass{--blur:blur(24px) saturate(190%);background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--glass-edge);box-shadow:inset 0 1px 0 var(--glass-hi),inset 0 -1px 0 var(--glass-lo),0 10px 30px -8px rgba(0,0,0,.22),0 2px 6px rgba(0,0,0,.06)}
+.nav{position:relative;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border:0;border-radius:999px;background:none;color:var(--ink);cursor:pointer;font-size:14px;font-weight:500;white-space:nowrap;transition:background .2s ease,color .2s ease,box-shadow .2s ease}
+.nav svg{width:15px;height:15px;flex:none}
+.nav:hover{color:var(--ink);background:var(--glass-hover)}
+.nav[aria-current="page"]{background:var(--nav-on);color:var(--ink);box-shadow:none}
+.pull{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:var(--ink2);white-space:nowrap;min-width:0}
+/* What the pull noticed last, after the pull time, cut with an ellipsis when the header is tight. */
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ink3);flex:none}
+.dot.ok{background:var(--good-fill)} .dot.warn{background:var(--warn-fill)} .dot.bad{background:var(--bad-fill)}
+
+.mainwrap{min-width:0;display:flex;flex-direction:column}
+.toolbar{position:sticky;top:0;z-index:20;pointer-events:none}
+.toolbar .glass{pointer-events:auto}
+.toolbar-in{height:76px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:24px;padding:0 40px;max-width:1400px;margin:0 auto}
+.capsule{grid-column:3;justify-self:end;display:flex;align-items:center;padding:2px;border-radius:999px}
+
+/* The page: a large title, then sections of group boxes. */
+main{padding:28px 40px 120px;max-width:1400px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:32px}
+#view{display:flex;flex-direction:column;gap:40px;min-width:0}
+/* Before the first numbers arrive */
+.skel{display:flex;flex-direction:column;gap:20px}
+.sk{min-height:120px;opacity:.6;animation:pulse 1.6s ease-in-out infinite}
+.sk.tall{min-height:260px}
+@keyframes pulse{50%{opacity:.3}}
+
+/* ---------- Type and structure ---------- */
+h2,h3{margin:0;text-wrap:balance}
+p{margin:0}
+.sub{color:var(--ink2);font-size:15px;max-width:76ch}
+.fine{font-size:13px}
+.sec{display:flex;flex-direction:column;gap:14px;min-width:0}
+h3{font-size:18px;font-weight:600;letter-spacing:-.012em;line-height:1.3}
+.muted{color:var(--ink2)}
+.up{color:var(--good);font-weight:600} .down{color:var(--bad);font-weight:600}
+/* Skip rate colors (skipHTML in app.js): hook holds, leaks, loses most. */
+.sk-ok{color:var(--good);font-weight:600} .sk-warn{color:var(--warn);font-weight:600} .sk-bad{color:var(--bad);font-weight:600}
+.grid{display:grid;gap:20px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+/* A group box: white, hairline edge, 14px corners. Inner cells use --card2. */
+.group{background:var(--card);border-radius:var(--r-card);box-shadow:var(--shadow);min-width:0}
+.pad{padding:24px;display:flex;flex-direction:column;gap:14px}
+.rows > *{padding:16px 24px;border-bottom:1px solid var(--hair)}
+.rows > *:last-child{border-bottom:0}
+.stat{font-family:var(--fd);font-size:40px;font-weight:700;letter-spacing:-.028em;line-height:1.05;font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.spread{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+/* ---------- Controls ----------
+   macOS 27: capsule push buttons (white with a hairline, blue when primary), a capsule
+   segmented control with a white sliding pill, rounded text fields with a blue halo. */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 16px;border-radius:999px;background:var(--btn-bg);border:1px solid var(--btn-line);box-shadow:var(--btn-shadow);color:var(--ink);font-size:15px;font-weight:500;cursor:pointer;white-space:nowrap;text-decoration:none;transition:background .12s ease,transform .1s ease}
+.btn:hover{text-decoration:none;background:var(--fill3)}
+.btn:active{transform:scale(.98)}
+/* Filled buttons are the accent itself, as the macOS 27 kit draws them. */
+.btn.primary{background:var(--accent);border-color:transparent;color:var(--on-accent)}
+.btn.primary:hover{background:var(--accent-hi)}
+.btn.plain{background:none;border-color:transparent;box-shadow:none;color:var(--link);padding:0 10px}
+.btn.plain:hover{background:var(--accent-soft)}
+.btn:disabled{opacity:.45;cursor:default;transform:none}
+.btn.sm{height:28px;padding:0 13px;font-size:14px}
+.btn svg{width:15px;height:15px;margin-right:-3px}
+.seg{display:inline-flex;background:var(--fill2);border-radius:999px;padding:0;gap:0;flex-wrap:wrap;max-width:100%}
+.seg button{position:relative;border:0;background:none;height:36px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:500;color:var(--ink);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;transition:background .12s ease,color .12s ease}
+.seg button svg{width:15px;height:15px;display:block}
+.seg button.ic-only{padding:0 13px}
+.seg button.ic-only svg{width:17px;height:17px}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.seg button:hover[aria-pressed="true"]{color:#fff}
+/* A hairline between two segments, gone next to the picked one (macOS 27 Segmented Controls). */
+.seg button + button::before{content:"";position:absolute;left:0;top:50%;width:1px;height:20px;margin-top:-10px;background:var(--seg-sep)}
+.seg button[aria-pressed="true"]::before,.seg button[aria-pressed="true"] + button::before{display:none}
+/* An icon standing in for a word keeps the word next to it. */
+.mi{display:inline-flex;align-items:center;gap:5px;vertical-align:-3px;line-height:0}
+.mi svg{width:15px;height:15px;color:var(--ink2)}
+.mi .mw{line-height:1.2}
+th .mi{display:inline-flex;align-items:center;justify-content:inherit}
+.switch{position:relative;width:40px;height:24px;border-radius:999px;border:0;background:var(--switch-off);cursor:pointer;padding:0;transition:background .2s ease;flex:none}
+.switch[aria-checked="true"]{background:var(--accent)}
+.switch .knob{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s ease}
+.switch[aria-checked="true"] .knob{transform:translateX(16px)}
+/* The dark mode switch, in grays only: the white knob carries the sun or the
+   moon, and the other one waits faintly on the track. */
+.switch.theme{width:56px;height:30px;background:var(--fill2);transition:background .25s ease}
+.switch.theme[aria-checked="true"]{background:rgba(255,255,255,.16)}
+.switch.theme .knob{top:3px;left:3px;width:24px;height:24px;transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
+.switch.theme[aria-checked="true"] .knob{transform:translateX(26px)}
+.switch.theme svg{position:absolute;top:7px;width:16px;height:16px;z-index:1;pointer-events:none;transition:color .25s ease,opacity .25s ease}
+.switch.theme .sun{left:7px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;color:#1d1d1f}
+.switch.theme .moon{right:7px;fill:currentColor;color:var(--ink3)}
+.switch.theme[aria-checked="true"] .sun{color:var(--ink3)}
+.switch.theme[aria-checked="true"] .moon{color:#1d1d1f}
+select,input[type=text],input[type=date],input[type=url],input[type=search],input[type=number]{height:36px;min-width:0;background:var(--card);border:1px solid var(--hair);border-radius:var(--r-field);padding:0 12px;font-size:15px;color:var(--ink);transition:border-color .12s ease,box-shadow .12s ease}
+select:focus,input:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3.5px var(--ring)}
+input::placeholder,textarea::placeholder{color:var(--ink3)}
+input[type=search]{-webkit-appearance:none;appearance:none;border-radius:999px;padding-left:14px}
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+/* A filter-row dropdown wears the segmented control's look: a gray pill, no border, 14px medium. */
+.filters select{border:0;border-radius:999px;background-color:var(--fill);font-size:14px;font-weight:500;padding-left:16px;min-width:max-content;cursor:pointer;transition:background-color .12s ease}
+.filters select:hover{background-color:var(--fill2)}
+.filters input[type=search]{border:0;border-radius:999px;background:var(--fill);font-size:14px;padding-left:16px}
+/* The add field is the kit's 36px text field: white, 9px corners, a hairline ring (macOS 27 Text Fields; a gray pill before). */
+.filters input[type=search]::placeholder{color:var(--ink2)}
+.filters input[type=search]:hover{background:var(--fill2)}
+/* Posts: what to show on the left, how to narrow it on the right; neither half wraps inside itself. */
+.filters > .row{flex-wrap:nowrap}
+/* Top records: the Station's star and orbit (mark.svg, no plate) top left of the toolbar. A tap opens a
+   pop-up under it with the best views, skip rate and like rate, each with its post, app and date. (They
+   sat in a line between the Posts filters until then.) */
+.recbtn{grid-column:1;justify-self:start;display:flex;align-items:center;justify-content:center;width:62px;height:36px;padding:0;border-radius:999px;cursor:pointer;pointer-events:auto;color:inherit}
+.recbtn img{width:26px;height:26px;display:block}
+.recbtn:hover,.recbtn[aria-expanded="true"]{background:var(--glass-on)}
+.rec-f{display:flex;flex-direction:column;width:280px}
+.rec-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:2px}
+.rec-h{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.rec-h{flex-wrap:wrap;row-gap:2px}
+.rec-n{display:contents;font-size:15px;color:var(--ink)}
+.rec-n .rec-m{order:3;flex-basis:100%;white-space:nowrap}
+.rec-n b{font-weight:600}
+.rec-t1{margin-top:0}
+.rec-t{font-size:13px;font-weight:600;color:var(--ink2);margin:0 0 2px}
+.rec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 0;font-size:15px}
+.rec + .rec{border-top:1px solid var(--line)}
+.rec:last-child{padding-bottom:0}
+.rec-k{display:inline-flex;align-items:center;gap:6px;color:var(--ink2)}
+.rec-k svg{width:15px;height:15px;flex:none}
+.rec b{font-weight:600;color:var(--ink);text-align:right}
+.rec b.none{font-weight:400;color:var(--ink2)}
+.rec-p{grid-column:1/-1;font-size:14px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.rec-m{grid-column:1/-1;font-size:13px;color:var(--ink2)}
+.top .pctsign{font-size:13px;color:var(--ink3);margin-left:1px;font-weight:400}
+/* Filter rows scroll away with the page; only the top bar floats. */
+select{padding-right:34px;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink2) 50%),linear-gradient(135deg,var(--ink2) 50%,transparent 50%);background-position:calc(100% - 17px) 15px,calc(100% - 12px) 15px;background-size:5px 5px;background-repeat:no-repeat}
+/* Badges: 13px, a colored dot for a series, and for status a glyph in front of the word so
+   good/warn/bad never rely on color alone. */
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;letter-spacing:0;line-height:1;padding:0 10px;height:26px;border-radius:999px;background:var(--fill);color:var(--ink2);white-space:nowrap}
+.badge i{width:8px;height:8px;border-radius:50%;background:var(--pc,var(--c6))}
+.badge.bad{background:color-mix(in srgb,var(--bad) 13%,transparent);color:var(--bad)}
+.badge.ok{background:color-mix(in srgb,var(--good) 13%,transparent);color:var(--good)}
+.badge.warn{background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--warn)}
+.badge.ok::before{content:"✓";font-weight:700}
+.badge.warn::before{content:"!";font-weight:800}
+.badge.bad::before{content:"✕";font-weight:700;font-size:11px}
+/* Win tags: green, a trophy and the target hit */
+.badge.win{background:color-mix(in srgb,var(--good) 13%,transparent);color:var(--good)}
+/* Surge: an older post taking off again, orange like the views' accent family */
+.badge.surge{background:color-mix(in srgb,var(--orange) 14%,transparent);color:var(--orange-ink)}
+/* Deleted: a copy taken down on its app, gray pill, red text and bin */
+.badge.gone{background:var(--fill);color:var(--bad)}
+.badge svg{width:13px;height:13px;display:block;flex:none}
+.badge.ser svg{color:var(--pc)}
+.badge .emo{font-size:13px;line-height:1;flex:none}
+/* A post's platform: its logo alone, no circle, the height of a badge. */
+.pdot{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;color:var(--ink2);flex:none}
+.pdot svg{width:17px;height:17px;display:block}
+
+/* A `.dsp` panel wears a light wash of its color at the top that fades into the card, its logo filled in
+   the color, the word beside it in ink. Singles are cards with the artwork on the left; the card takes a
+   wash of the cover's color (--tint, set by tintArt in app.js). */
+.keys{display:flex;flex-wrap:wrap;gap:6px 18px;margin:4px 0 6px;font-size:13px;color:var(--ink2)}
+.key{display:inline-flex;align-items:center;gap:6px}
+.key i{width:10px;height:10px;border-radius:50%;flex:none}
+/* singles */
+.single{overflow:clip}
+/* the songs still to come */
+/* ---------- Tables: 15px, zebra rows, right-aligned numbers ---------- */
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:12px 20px;white-space:nowrap;vertical-align:middle}
+th{font-size:13px;font-weight:600;letter-spacing:.01em;color:var(--ink2);border-bottom:1px solid var(--line);padding-top:14px;padding-bottom:10px}
+td{border-bottom:1px solid var(--hair)}
+tbody tr:nth-child(even) td{background:var(--fill)}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td.wrap{white-space:normal;min-width:240px;line-height:1.45}
+tr.total td{font-weight:600;border-top:1px solid var(--line)}
+
+/* ---------- Posts ----------
+   One list, no groups. The column header prints once, at the top of the list, and sticks under the
+   toolbar as a translucent bar (an iOS section header); every row's numbers line up under it on
+   fixed-width columns. */
+/* Each number column is its label's width plus the same 24px gap. Widths are named per metric (--pw-views
+   ...) and placed by position: --pa1 to --pa4 are the first group, then a 10px spacer (--pw-div, 34px
+   between the groups in the header), then --pb1 to --pb3. Reordering SUM_COLS in app.js means reordering
+   these two lists. In the rows the second half starts 10px before its first heading, mirroring the 10px
+   the first half runs past its last number (--pb1-t is that first column's narrower table width). */
+.plist{display:flex;flex-direction:column;overflow:clip;--pplat:24px;--pw-views:72px;--pw-skip:83px;--pw-ret5:81px;--pw-avgpct:81px;--pw-shares:81px;--pw-div:10px;--pw-likes:75px;--pw-comments:85px;
+  --pa1:var(--pw-skip);--pa2:var(--pw-ret5);--pa3:var(--pw-avgpct);--pa4:var(--pw-shares);
+  --pb1:var(--pw-views);--pb2:var(--pw-likes);--pb3:var(--pw-comments);
+  --pw-all:calc(var(--pa1) + var(--pa2) + var(--pa3) + var(--pa4) + var(--pw-div) + var(--pb1) + var(--pb2) + var(--pb3))}
+.phead{position:sticky;top:76px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:8px 19px;line-height:20px;border:1px solid transparent;border-bottom-color:var(--hair);--blur:blur(20px) saturate(180%);background:var(--card);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);font-size:13px;color:var(--ink2)}
+/* Stuck under the toolbar (watchHead in app.js): it turns into a floating glass capsule, like the toolbar's. */
+.phead.stuck{background:var(--glass);border-color:var(--glass-edge);border-radius:999px;box-shadow:inset 0 1px 0 var(--glass-hi),inset 0 -1px 0 var(--glass-lo),0 10px 30px -8px rgba(0,0,0,.22),0 2px 6px rgba(0,0,0,.06)}
+.phead .pleft{gap:14px;flex-wrap:nowrap;min-width:0}
+.phead .pull{font-size:13px}
+
+.rec-h .pullnow{height:26px;padding:0 11px;font-size:13px;gap:5px;color:var(--ink2)}
+.rec-h .pullnow svg{width:14px;height:14px}
+.rec-h .pullnow:disabled{cursor:default;opacity:1}
+/* The skip rate column is a little wider: its label is the long one. */
+.pcols{display:grid;grid-template-columns:var(--pplat) var(--pa1) var(--pa2) var(--pa3) var(--pa4) var(--pw-div) var(--pb1) var(--pb2) var(--pb3);align-items:center;flex:none}
+.pcols .n{display:flex;justify-content:flex-end;padding-left:12px;white-space:nowrap}
+.pcols .mi svg{width:15px;height:15px}
+.pcols .sorth{font:inherit;color:inherit;background:none;border:0;margin:0;padding:0 0 0 12px;cursor:pointer}
+.pcols .sorth .mi{border-radius:6px;padding:2px 6px;margin:-2px -6px}
+.pcols .sorth:hover .mi{background:var(--fill)}
+.pcols .sorth[aria-pressed="true"] .mi,.pcols .sorth[aria-pressed="true"] .mi svg{color:var(--blue)}
+.post{display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:16px;align-items:start;padding:12px 20px;border-bottom:1px solid var(--hair)}
+.post:last-child{border-bottom:0}
+/* When the tab opens, the rows settle in one after another (the first dozen staggered, the rest together). */
+/* The cover lifts a little under the pointer, like an app icon. */
+/* A post's cover zooms to 3x under the pointer so its text can be read; it grows from its left edge and is
+   the top layer: every row is its own layer (its view-transition-name), so the hovered row is lifted over
+   the rows after it, the sticky column header and the floating top bar (z 20), under pop-ups and hover
+   cards (z 60). */
+.post:has(.pthumb-a:hover){position:relative;z-index:50}
+.pthumb-a{display:block;position:relative;border-radius:8px;transform-origin:left center;transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s ease}
+.pthumb-a:hover{transform:scale(3);z-index:30;box-shadow:0 10px 30px -6px rgba(0,0,0,.5)}
+/* The list clips to its rounded corners: the first row grows down, the last one up. */
+.phead + .post .pthumb-a{transform-origin:left top}
+.plist > .post:last-child .pthumb-a{transform-origin:left bottom}
+.pthumb-a:active{transform:scale(.97);transition-duration:.1s}
+button.pthumb-a{padding:0;border:0;background:none;cursor:pointer}
+/* Every cover is one size, 50x90, about 9:16 and the height of a row with all three apps. */
+.pthumb{display:block;width:50px;height:90px;border-radius:7px;object-fit:cover;background:var(--fill)}
+/* The row is two 27px lines, the cover's height: the hook (level with the TikTok numbers), then
+   the tags with the date, time and length (level with Instagram's). */
+.pmain{min-width:0;display:flex;flex-direction:column}
+/* Hooks wrap onto a second line, then cut with …; one line still fills the 27px row. */
+/* The hook runs as one line of text, two at most: the photo mark, the words, then the tag icon right after the last word. */
+.pmain .hook{font-weight:500;font-size:14px;line-height:20px;padding:3.5px 0;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+/* A TikTok photo post: an image glyph before the hook. */
+.photom{display:inline-flex;vertical-align:top;height:20px;align-items:center;margin-right:6px;color:var(--ink3)}
+.photom svg{width:16px;height:16px}
+.pflags{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:27px}
+.pflags .badge{height:24px;padding:0 9px}
+/* The facts on a post's tag row: the day, tier and Tags as gray text with dots, no pills. Only the win
+   tags and Surge stay colored. */
+.pmeta{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--ink2);white-space:nowrap;margin-right:4px}
+.pflags .pmeta .badge{background:none;box-shadow:none;padding:0;height:24px;color:inherit;gap:5px}
+.pmeta .psep{color:var(--ink3)}
+.pmeta .pdot{width:auto}
+/* Win tags: a plain 20px circle, one gold gradient from light at the top to deeper gold at the bottom, the
+   column's own icon (WINS in app.js) in dark brown, centered. No rim, no shadow, no sparkle. The same in
+   both modes. */
+.pflags .badge.win{width:20px;height:20px;padding:0;margin:0 1px;justify-content:center;color:#6e4705;background:linear-gradient(180deg,#ffe48a,#eab530)}
+.pflags .badge.win svg{display:block;width:11px;height:11px;stroke-width:1.9}
+.pflags .meta{font-size:13px;line-height:27px;color:var(--ink2);margin-left:4px;white-space:nowrap}
+.ptab td[data-tip]{cursor:default}
+/* The two things typed on a post: the series tag and the skip rate. Both press down a touch. */
+.serb,.skipb{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+/* The hook is a button (tap to type the text on screen, hookPop); it keeps the line's look. */
+.hookb{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;display:inline;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.hook:has(.hookb:hover) .hookb{color:var(--link)}
+.hooknw{display:inline-block;white-space:nowrap}
+.pop-f.hook-f{width:360px}
+.hook-f input{width:100%}
+.serb{border-radius:999px}
+/* The song part tag: after the song tag, outlined like an unpicked song while there is none. */
+.badge.part svg{width:12px;height:12px}
+.badge.part.none{background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink3)}
+.badge.song svg{width:12px;height:12px}
+.serb .badge{transition:background .15s ease,color .15s ease,transform .15s cubic-bezier(.2,.8,.2,1)}
+.serb:hover .badge{background:var(--accent-soft);color:var(--ink)}
+.serb:active .badge{transform:scale(.95)}
+.skipb{border-radius:6px;padding:2px 6px;margin:-2px -6px;transition:background .15s ease,transform .15s cubic-bezier(.2,.8,.2,1)}
+.skipb:hover{background:var(--fill)}
+.skipb:active{transform:scale(.93)}
+.skipb.locked{cursor:default} .skipb.locked:hover{background:none} .skipb.locked:active{transform:none}
+.skipb.add{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin:0;padding:0;border-radius:50%;border:1.5px solid var(--line);background:none;color:var(--ink3);vertical-align:middle;transition:background .15s ease,border-color .15s ease,color .15s ease,transform .15s cubic-bezier(.2,.8,.2,1)}
+.skipb.add svg{width:11px;height:11px;display:block;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;fill:none}
+.skipb.add:hover{border-style:solid;border-color:transparent;background:var(--accent-soft);color:var(--link)}
+/* A value that was just saved glows blue for a second, then settles. */
+.skipb.flash,.serb.flash .badge{animation:flash 1.2s ease-out}
+@keyframes flash{0%{background:var(--accent-soft);box-shadow:0 0 0 5px var(--accent-soft)}60%{box-shadow:0 0 0 5px transparent}100%{box-shadow:0 0 0 0 transparent}}
+/* The pop-up springs open from the edge it is attached to (a macOS menu). */
+.pop{position:fixed;z-index:60;background:var(--card);border-radius:14px;box-shadow:var(--pop);padding:14px}
+.pop-f{display:flex;flex-direction:column;gap:10px;width:150px}
+/* The small pop-up a post's skip rate or series opens. */
+.pct{position:relative;display:block}
+.pct input{width:100%;padding-right:30px;font-size:16px;font-weight:500;font-variant-numeric:tabular-nums}
+.pct span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--ink3);font-size:15px;pointer-events:none}
+.pop-b{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pop-b .btn{width:100%;padding:0 8px}
+/* A pop-up opened above its button carries .up, which elsewhere means a green rise: not here. */
+.pop.up{color:inherit;font-weight:inherit}
+.btn.danger{background:var(--red);border-color:transparent;color:#fff}
+.btn.danger:hover{filter:brightness(1.08)}
+.pop-l{display:flex;flex-direction:column;gap:8px;min-width:150px}
+.pop-l .btn{justify-content:flex-start}
+.pop-l .btn svg{width:15px;height:15px}
+/* Tags: series, song and part behind one tag on each post; its pop-up lists the three, each opening its
+   own picker. */
+/* The tag icon at the end of the hook: opens the series, song and part pop-up (tagsPop). */
+.tagsb{display:inline-flex;vertical-align:top;margin-left:5px;align-items:center;justify-content:center;width:20px;height:20px;color:var(--ink2);background:none;border:0;padding:0;cursor:pointer;border-radius:6px}
+.tagsb svg{width:15px;height:15px}
+.tagsb:hover,.tagsb[aria-expanded="true"]{color:var(--link);background:var(--accent-soft)}
+.tagsb.flash{animation:flash 1.2s ease-out}
+.badge.tier .tierico{width:13px;height:13px}
+.pop-m{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:0}
+.pop-m button{display:flex;font:inherit;background:none;border:0;border-radius:999px;padding:0;cursor:pointer}
+.pop-m button .badge{transition:background .12s ease,color .12s ease}
+.pop-m button:hover .badge,.pop-m button:focus-visible .badge{background:var(--accent-soft);color:var(--ink)}
+.pop-m button:focus-visible{outline:none}
+/* Each row's table: fixed columns matching the list header; its own header is for screen readers only. */
+.ptab{border-collapse:separate;border-spacing:0 3px;margin:-3px -10px -3px 0;table-layout:fixed;width:calc(var(--pplat) + var(--pw-all) + 10px)}
+.ptab col:nth-child(1){width:var(--pplat)} .ptab col:nth-child(2){width:var(--pa1)} .ptab col:nth-child(3){width:var(--pa2)} .ptab col:nth-child(4){width:var(--pa3)} .ptab col:nth-child(5){width:calc(var(--pa4) + 10px)} .ptab col:nth-child(6){width:14px} .ptab col:nth-child(7){width:var(--pb1-t)} .ptab col:nth-child(8){width:var(--pb2)} .ptab col:nth-child(9){width:calc(var(--pb3) + 10px)}
+.ptab td.pdiv{padding:0}
+/* The % sign after a rate in the Posts table: a step smaller and medium gray, so the number leads. */
+.ptab .pctsign{font-size:13px;color:var(--ink3);margin-left:1px}
+/* Under 1: the "0." at full size and weight in gray, the digits after it at the % sign size in the number
+   color. */
+.lead0{color:var(--ink3)}
+.ptab .pctfrac,.top .pctfrac,.tip .pctfrac{font-size:13px}
+.pct0{color:var(--ink3);opacity:.55}
+.ptab th,.ptab td{height:27px;padding:0 0 0 12px;border:0;background:none !important;text-align:right;line-height:1}
+.ptab th:first-child{padding-left:0;text-align:left}
+/* Every stats line wears the same soft gray wash, white on the left to light gray on the right, with rounded corners and a clean white gap between lines (border-spacing). It runs 10px past the last number, halfway to the panel's edge (the table's -10px right margin and the wider last column). */
+.ptab tr>:first-child{border-radius:8px 0 0 8px} .ptab td:last-child{padding-right:10px;border-radius:0 8px 8px 0}
+/* The divider is a gap in the rows: each band splits in two. The Shares cell ends its half (10px past the
+   number, rounded like the row's end), a 14px empty gap cell, then Views' column starts the second half.
+   No line. Each half wears the same wash from the start: the gradient is painted per cell, sized to its
+   half (--gw) and shifted by the cell's place in it (--go), so it reads as one band each. */
+.ptab td:has(+ td.pdiv){padding-right:10px;border-radius:0 8px 8px 0}
+.ptab td.pdiv + td{border-radius:8px 0 0 8px}
+.ptab{--pband:linear-gradient(90deg,transparent,color-mix(in srgb,var(--ink) 5.5%,transparent));
+  --gl:calc(var(--pplat) + var(--pa1) + var(--pa2) + var(--pa3) + var(--pa4) + 10px);
+  --pb1-t:calc(var(--pb1) + var(--pw-div) - 24px);
+  --gr:calc(var(--pb1-t) + var(--pb2) + var(--pb3) + 10px)}
+.ptab tbody tr>*{background:var(--pband) no-repeat !important;background-size:var(--gw) 100% !important;background-position:calc(-1 * var(--go)) 0 !important}
+.ptab tbody tr>:nth-child(1){--gw:var(--gl);--go:0px}
+.ptab tbody tr>:nth-child(2){--gw:var(--gl);--go:var(--pplat)}
+.ptab tbody tr>:nth-child(3){--gw:var(--gl);--go:calc(var(--pplat) + var(--pa1))}
+.ptab tbody tr>:nth-child(4){--gw:var(--gl);--go:calc(var(--pplat) + var(--pa1) + var(--pa2))}
+.ptab tbody tr>td.pdiv{background:none !important}
+.ptab tbody tr>:nth-child(5){--gw:var(--gl);--go:calc(var(--pplat) + var(--pa1) + var(--pa2) + var(--pa3))}
+.ptab tbody tr>:nth-child(7){--gw:var(--gr);--go:0px}
+.ptab tbody tr>:nth-child(8){--gw:var(--gr);--go:var(--pb1-t)}
+.ptab tbody tr>:nth-child(9){--gw:var(--gr);--go:calc(var(--pb1-t) + var(--pb2))}
+.ptab th:first-child{padding-left:4px}
+.ptab td{font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
+.ptab .sk-ok,.ptab .sk-warn,.ptab .sk-bad{font-weight:500}
+/* A number the app didn't give: a faint dash, quieter than the numbers around it. */
+.ptab .none{color:var(--ink3);opacity:.5;font-weight:400}
+.ptab .skipwait{display:inline-flex;vertical-align:-3px;color:var(--ink3);cursor:default}
+.ptab .skipwait svg{width:15px;height:15px}
+/* Posts: the filter row sits 16px above the list, not a whole section apart. */
+.sec.posts{gap:16px}
+
+/* ---------- Charts (charts.js, D3) ----------
+   Health look: 2px lines with rounded dots, bars rounded at the data end, hairline grid,
+   value axis on the right, 13px gray labels, one tooltip with every series. */
+.viz{position:relative;width:100%;min-width:0;min-height:var(--viz-h,0)}
+.tip{position:fixed;pointer-events:none;z-index:60;background:var(--card);border-radius:12px;padding:12px 14px;font-size:14px;box-shadow:var(--pop);min-width:180px}
+.tip.tap{pointer-events:auto;max-width:calc(100vw - 16px)}
+.tip .t{font-weight:600;margin-bottom:6px}
+.tip-n{margin-top:10px;padding-top:10px;border-top:1px solid var(--hair);max-width:280px;color:var(--ink2);font-size:13px;line-height:1.4}
+.tip-n b{display:block;color:var(--ink);font-weight:600;margin-bottom:4px}
+.tip-n p{margin:0 0 4px}
+/* The post's first hours under the tier card: label and number rows like the card's. */
+.tip-fh{max-width:none;min-width:180px}
+.tierico{width:15px;height:15px;flex:none;vertical-align:-2px}
+.tierico rect{fill:var(--tier-off)} .tierico rect.on{fill:var(--pc)}
+.tiername{display:inline-flex;align-items:center;gap:6px}
+.tip-tr{max-width:none;width:220px}
+.tip-tr svg{display:block;width:220px;height:52px;overflow:visible}
+.tip-tr .base{fill:none;stroke:var(--hair);stroke-width:1}
+.tip-tr .ln{fill:none;stroke:var(--pc);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tip-tr circle{fill:var(--pc)}
+.tip-tr .tr-ax{display:flex;justify-content:space-between;margin-top:4px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.tip-fh .r{display:flex;justify-content:space-between;gap:18px;padding:2px 0;color:var(--ink2)}
+.tip-fh .r b{color:var(--ink);font-weight:500}
+.tip .r{display:flex;justify-content:space-between;gap:18px;padding:2px 0}
+.tip .r span:first-child{display:inline-flex;align-items:center;gap:8px;color:var(--ink2)}
+.tip .r b{font-variant-numeric:tabular-nums}
+.tip i{width:12px;height:3px;border-radius:2px;background:var(--pc)}
+/* ---------- Website: the war room ----------
+   The control row (the range, a place picked on the map and the most popular time on the left, Emails
+   on the right), then two full-width panels, the funnel and the map with its docked list of places,
+   32px apart and with no titles. */
+.sec.website{gap:32px}
+.sec.website > .sec{gap:16px}
+/* The map's box keeps the map's shape (--map-ar, the view box's width over its height) even
+   while empty, so a redraw never makes the page shorter for a layout pass and the scroll
+   position holds (webUpdate in app.js). */
+@keyframes mpulse{0%{transform:scale(1);opacity:.7}100%{transform:scale(2.4);opacity:0}}
+/* The funnel's box keeps 20px all round, the map list's side padding. */
+.sec.website .group.pad{padding:20px}
+.banner{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 24px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:36px;z-index:70;background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-size:15px;font-weight:500;box-shadow:var(--pop);max-width:calc(100vw - 32px)}
+.empty{padding:36px 24px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center}
+
+/* ---------- CMS ---------- */
+textarea{width:100%;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:var(--r-field);padding:9px 12px;font-size:15px;line-height:1.45;resize:vertical}
+
+/* ---------- Sheet (dialog) ---------- */
+dialog.dlg{border:0;padding:0;border-radius:16px;background:var(--card);color:var(--ink);box-shadow:var(--pop);width:min(620px,calc(100vw - 48px));max-height:calc(100dvh - 48px)}
+dialog.dlg::backdrop{background:rgba(0,0,0,.35);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.dlg form{display:flex;flex-direction:column;max-height:calc(100dvh - 48px)}
+.dlg-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 24px 12px}
+.dlg-h h3{font-family:var(--fd);font-size:22px;font-weight:700;letter-spacing:-.018em}
+.dlg-b{padding:4px 24px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+.anu{overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:120px}
+.anu img,.anu video{display:block;width:100%;height:auto}
+/* A face: the 40px avatar on a tweet, 20px inside the Who segments. */
+.face{position:relative;width:40px;height:40px;border-radius:50%;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;background:var(--fill2);color:var(--ink2);font-size:15px;font-style:normal;font-weight:500;flex:none}
+.face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.face.seg{width:20px;height:20px;font-size:11px;margin-left:-3px}
+/* The plus pops up inside the field once there is something to add. */
+.idea{display:grid;grid-template-columns:minmax(0,1fr) 22px;gap:12px;align-items:start;padding:12px 20px;border-bottom:1px solid var(--hair);border-radius:6px}
+.idea:last-child{border-bottom:0}
+.idea.flash{animation:flash 1.2s ease-out}
+/* A plus before the "Add a caption" placeholder, in the field. */
+.toast-b{margin-left:14px;border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--accent-hi);cursor:pointer}
+
+/* bars with `peak`: the busiest bar in full color, the rest sit back (a Watch chart). */
+.bar.lo{opacity:.35}
+
+/* ---------- Testing ---------- The Posts rules again: a control row 16px above, one sticky header per
+   list, 27px lines, 20px sides, 14px/500 for what you read and 13px --ink2 for what supports it. */
+.sec.testing{gap:16px}
+/* The tests: each one a name, then a 27px line per option under the shared header. */
+.tip .pctsign{font-size:13px;color:var(--ink3);margin-left:2px;font-weight:400}
+/* Posts: the tag for what a video tested, and its pop-up (a row of options per test). */
+.badge.test svg{width:12px;height:12px}
+.badge.test > span{max-width:200px;overflow:hidden;text-overflow:ellipsis}
+
+@media (max-width: 699px){
+  :root{--ios-blue:#0088ff;--ios-sel:#ededed;--ios-sep:#e6e6e6;--ios-pill:rgba(118,118,128,.12);--ios-grab:#cccccc;--r-card:26px;--bg:#f2f2f7}
+  :root[data-theme="dark"]{--ios-blue:#0091ff;--ios-sel:rgba(255,255,255,.14);--ios-sep:rgba(255,255,255,.12);--ios-pill:rgba(118,118,128,.24);--ios-grab:rgba(255,255,255,.3);--bg:#1c1c1e}
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--ios-blue:#0091ff;--ios-sel:rgba(255,255,255,.14);--ios-sep:rgba(255,255,255,.12);--ios-pill:rgba(118,118,128,.24);--ios-grab:rgba(255,255,255,.3);--bg:#1c1c1e} }
+  body{min-width:0;font-size:17px;line-height:22px;letter-spacing:-.43px}
+  /* Kit glass: a hairline edge and a very soft shadow. */
+  .glass{box-shadow:inset 0 1px 0 var(--glass-hi),0 0 0 .5px var(--glass-lo),0 8px 15px rgba(0,0,0,.02)}
+
+  /* Toolbar: the star on the left, light and dark on the right, both 44px glass circles. */
+  .toolbar{padding-top:env(safe-area-inset-top)}
+  .toolbar-in{display:flex;justify-content:space-between;height:54px;gap:8px;padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+  .recbtn{width:44px;height:44px}
+  .recbtn img{width:26px;height:26px}
+  .capsule{width:44px;height:44px;padding:0;justify-content:center}
+  .switch.theme,.switch.theme[aria-checked="true"]{width:44px;height:44px;background:none;display:flex;align-items:center;justify-content:center}
+  .switch.theme .knob{display:none}
+  .switch.theme .sun,.switch.theme .moon,.switch.theme[aria-checked="true"] .sun,.switch.theme[aria-checked="true"] .moon{position:static;width:20px;height:20px;color:var(--ink)}
+  .switch.theme .moon,.switch.theme[aria-checked="true"] .sun{display:none}
+  .switch.theme[aria-checked="true"] .moon{display:block}
+
+  /* Tab bar: Posts and CMS, floating at the bottom. */
+  .viewnav{position:fixed;left:50%;bottom:25px;transform:translateX(-50%);z-index:30;gap:0;padding:4px}
+  .nav{flex-direction:column;justify-content:center;gap:1px;width:94px;height:54px;padding:6px 8px 7px;border-radius:100px;font-size:10px;line-height:12px;font-weight:600;letter-spacing:0;color:var(--ink)}
+  .nav svg{width:24px;height:24px}
+  .nav:hover{background:none}
+  .nav[aria-current="page"]{background:var(--ios-sel);color:var(--ios-blue);box-shadow:none}
+
+  main{padding:8px max(16px,env(safe-area-inset-right)) calc(25px + 62px + 24px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));gap:24px}
+  #view{gap:28px}
+  .toast{bottom:calc(25px + 62px + 12px)}
+  select,input[type=text],input[type=date],input[type=url],input[type=search],input[type=number],textarea{font-size:17px}
+  select,input[type=text],input[type=url],input[type=number]{height:44px}
+  select{background-position:calc(100% - 17px) 19px,calc(100% - 12px) 19px}
+  .filters select{font-size:17px;font-weight:400;background-color:var(--ios-pill)}
+
+  /* Posts: the pull time as a list header, then one inset card per post: the cover and the hook
+     with its tags, then the post's metric table (phoneStats in app.js). */
+  .plist{background:none;box-shadow:none;overflow:visible;gap:16px}
+  .phead.phone,.phead.phone.stuck{position:static;padding:0 16px;border:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  /* Centered. */
+  .phead.phone{justify-content:center}
+  .phead.phone .pull{font-size:13px;line-height:18px;letter-spacing:-.08px}
+  .post{grid-template-columns:50px minmax(0,1fr);gap:12px;padding:16px;border:0;border-radius:26px;background:var(--card);box-shadow:none}
+  .group{box-shadow:none}
+  .post > .pgrid{grid-column:1 / -1}
+  .pthumb-a:hover{transform:none;box-shadow:none}
+  .pmain .hook{display:block;-webkit-line-clamp:none;overflow:visible;font-size:17px;line-height:22px;font-weight:600;letter-spacing:-.43px;padding:0 0 4px}
+  .pmeta{font-size:13px;letter-spacing:-.08px}
+  .tagsb{position:relative}
+  .tagsb::after{content:"";position:absolute;inset:-12px}
+
+  /* The metric table. Rows are 44px (a tap target), separated by the kit's hairline; numbers are
+     Subheadline 15/20 with tabular figures, right-aligned under their heading. */
+  /* An app a row; the seven metric icons across the top in the desktop's two groups, every metric column the
+   same width. Each row wears the desktop's wash: clear on the left to a light gray on the right, in two
+   rounded halves that each restart from clear, 4px between rows. */
+  .pgrid{display:grid;grid-template-columns:24px repeat(4,minmax(0,1fr)) 16px repeat(3,minmax(0,1fr));row-gap:4px;border-top:1px solid var(--ios-sep);padding-top:4px}
+  .pg-h,.pg-r{display:grid;grid-template-columns:subgrid;grid-column:1 / -1;align-items:center}
+  .pg-r{isolation:isolate}
+  .pg-r > *{height:44px;grid-row:1}
+  .pg-r > :nth-child(1){grid-column:1} .pg-r > :nth-child(2){grid-column:2} .pg-r > :nth-child(3){grid-column:3} .pg-r > :nth-child(4){grid-column:4}
+  .pg-r > :nth-child(5){grid-column:5} .pg-r > :nth-child(6){grid-column:6} .pg-r > :nth-child(7){grid-column:7} .pg-r > :nth-child(8){grid-column:8} .pg-r > :nth-child(9){grid-column:9}
+  .pg-r::before,.pg-r::after{content:"";grid-row:1;align-self:stretch;z-index:-1;pointer-events:none;border-radius:8px;margin:0 -8px 0 -6px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--ink) 5.5%,transparent))}
+  .pg-r::before{grid-column:1 / 6}
+  .pg-r::after{grid-column:7 / 10}
+  .pg-h > *{height:28px;display:flex;align-items:center;justify-content:flex-end}
+  .pg-app{display:flex;align-items:center}
+  .pgrid .pdot{width:20px;height:20px}
+  .pci{display:inline-flex;color:var(--ink3);flex:none}
+  .pci svg{width:15px;height:15px}
+  .pg-key{display:flex;align-items:flex-start;gap:10px;padding:5px 0;max-width:260px}
+  .pg-key .pci{padding-top:2px}
+  .pg-key b{display:block;font-weight:600;color:var(--ink);font-size:14px}
+  .pg-key span:last-child{color:var(--ink2);font-size:13px;line-height:1.35}
+  /* The % sign moves off the numbers to the header. */
+  .pg-pct{margin-left:2px;font-size:13px;color:var(--ink3)}
+  .pgrid .pc .pctsign{display:none}
+  .pc{position:relative;display:flex;align-items:center;justify-content:flex-end;font-size:15px;line-height:20px;letter-spacing:-.23px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:0}
+  .pc .pctsign{font-size:13px;color:var(--ink3);margin-left:1px}
+  .pc .none{color:var(--ink3);opacity:.5;font-weight:400}
+  .pc .skipwait{display:inline-flex;color:var(--ink3)} .pc .skipwait svg{width:15px;height:15px}
+  .pc .skipb{margin:0;padding:0}
+  .pc .skipb.add{margin-right:-3px}
+  /* The skip rate and Rtn rt buttons (and their +) take the whole 44px cell as their tap area. */
+  .pc .skipb::after{content:"";position:absolute;inset:0}
+  .pcv{display:inline-flex;align-items:center}
+
+  /* Sheets: every pop-up comes up from the bottom, above the keyboard when there is one. */
+  .pop{left:6px!important;right:6px;top:auto!important;bottom:calc(6px + var(--kb,0px));max-width:none;max-height:calc(100dvh - 80px - var(--kb,0px));overflow-y:auto;border-radius:38px;padding:30px 20px 20px;box-shadow:0 8px 48px rgba(0,0,0,.25),0 0 0 100vmax rgba(0,0,0,.2)}
+  .pop::before{content:"";position:absolute;top:6px;left:50%;width:60px;height:4px;margin-left:-30px;border-radius:100px;background:var(--ios-grab)}
+  .pop-f,.pop-f.hook-f,.rec-f,.pop-l{width:auto;min-width:0}
+  .pop .btn,.pop-l .btn{height:44px;font-size:17px}
+  .pop-m button{min-height:44px;display:flex;align-items:center}
+  .pop-m{gap:0}
+  .rec{font-size:17px;line-height:22px}
+  .rec + .rec,.rec-h{border-color:var(--ios-sep)}
+
+  /* Room under the last photo so the tab bar never covers it. */
+  main:has(> #view > .cms){padding-bottom:calc(25px + 62px + 24px + env(safe-area-inset-bottom))}
+  .cms.phone{display:flex;flex-direction:column;gap:32px;height:auto;min-height:0}
+  /* Theme, Emotion and the step arrows share one line; a long pick is cut with an ellipsis. */
+  .cms .filters{flex-wrap:nowrap;gap:8px}
+  .cms .filters > .row{flex-wrap:nowrap;flex:1 1 auto;min-width:0;gap:8px}
+  .cms .filters select{flex:0 1 auto;min-width:0;max-width:100%;text-overflow:ellipsis}
+  /* A sideways swipe steps (swipe in app.js), so only up and down pan here. */
+  .anu{touch-action:pan-y}
+}
+/* As a home screen app the sheet's bottom corners follow the phone's own (kit: 58px), and the top bar sits
+   12px lower: iOS fades the page under the status bar, and the fade reached the top of the two buttons. */
+@media (max-width: 699px) and (display-mode: standalone){
+  .toolbar{padding-top:calc(env(safe-area-inset-top) + 24px)}
+  .pop{border-radius:38px 38px 58px 58px}
+}
+
+/* ---------- CMS: the board (the kit's tab; rules in src/server/board.ts) ----------
+   Columns side by side, each a tinted group box with its stage as a colored pill; the row
+   scrolls sideways under the page's own padding. Cards are the page's cards (--card) on the
+   column's tint. Stage colors are palette names, set as --kc by a kc-<name> class. */
+.kc-gray{--kc:#8e8e93}.kc-green{--kc:var(--green)}.kc-brown{--kc:var(--brown)}.kc-orange{--kc:var(--orange)}.kc-yellow{--kc:var(--yellow)}.kc-blue{--kc:var(--blue)}.kc-purple{--kc:var(--purple)}.kc-pink{--kc:var(--pink)}.kc-red{--kc:var(--red)}.kc-teal{--kc:var(--teal)}
+.kb{display:flex;flex-direction:column;gap:20px;min-width:0}
+.kb-h{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 2px}
+.kb-h h2{font-family:var(--fd);font-size:22px;font-weight:700;letter-spacing:-.018em;line-height:1.2;margin:0;display:flex;align-items:center;gap:10px;min-width:0}
+.kb-h h2 .kb-bemo{font-size:24px;line-height:1;flex:none}
+.kb-cols{display:flex;align-items:flex-start;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;margin:-4px -40px;padding:4px 40px 16px;scroll-padding:0 40px}
+.kb-col{flex:none;width:272px;border-radius:var(--r-card);background:color-mix(in srgb,var(--kc) 7%,var(--card));box-shadow:var(--shadow);padding:10px;display:flex;flex-direction:column;gap:10px;min-height:92px}
+.kb-col.over{box-shadow:0 0 0 2px var(--accent)}
+.kb-colh{display:flex;align-items:center;gap:8px;min-height:28px}
+.kb-stage{display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 11px 0 9px;border-radius:999px;background:color-mix(in srgb,var(--kc) 22%,transparent);font-size:14px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.kb-stage i,.kb-dot{width:8px;height:8px;border-radius:50%;background:var(--kc);flex:none}
+.kb-n{font-size:14px;color:var(--ink2);flex:1}
+.kb-add,.kb-ib{flex:none;width:28px;height:28px;border-radius:50%;border:0;background:none;color:var(--ink2);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font:inherit}
+.kb-add:hover,.kb-ib:hover:not(:disabled){background:var(--fill2);color:var(--ink)}
+.kb-add:focus-visible,.kb-ib:focus-visible,.kb-card:focus-visible{outline:none;box-shadow:0 0 0 3.5px var(--ring)}
+.kb-ib:disabled{opacity:.35;cursor:default}
+.kb-add svg,.kb-ib svg{width:15px;height:15px}
+.kb-list{display:flex;flex-direction:column;gap:8px}
+.kb-card{background:var(--card);border-radius:var(--r-cell);box-shadow:var(--shadow);padding:11px 12px;display:flex;flex-direction:column;gap:9px;cursor:pointer;text-align:left}
+.kb-card:hover{background:var(--card2)}
+.kb-card.dragging{opacity:.4}
+.kb-ct{display:flex;gap:8px;align-items:flex-start;font-weight:500;line-height:1.35}
+.kb-emo{flex:none;line-height:1.35}
+.kb-name{min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.kb-name.ph{color:var(--ink3)}
+.kb-sub{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.kb-date{font-size:13px;color:var(--ink2)}
+.kb-pri{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font-size:13px;font-weight:500;line-height:1}
+.kb-pri.high{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.kb-pri.medium{background:color-mix(in srgb,var(--warn) 17%,transparent);color:var(--warn)}
+.kb-pri.low{background:var(--fill2);color:var(--ink2)}
+/* The card sheet and the board's settings, both in the page's dialog. */
+dialog.dlg:has(.kb-form){width:min(680px,calc(100vw - 48px))}
+.kb-form .dlg-h{align-items:flex-start}
+.kb-titlerow{display:flex;gap:8px;flex:1;min-width:0}
+.kb-form input.kb-emoji{flex:none;width:52px;padding:0;text-align:center;font-size:20px}
+.kb-form input.kb-title{flex:1;font-family:var(--fd);font-size:20px;font-weight:700;letter-spacing:-.015em;height:40px}
+.kb-form input.kb-emoji{height:40px}
+.kb-props .kb-titlerow input{height:36px}
+.kb-props .kb-titlerow input.kb-emoji{width:44px;font-size:17px}
+.kb-props .kb-titlerow input[name=title]{flex:1}
+.kb-props{display:flex;flex-direction:column;gap:8px}
+.kb-f{display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px;align-items:center}
+.kb-f.top{align-items:start}
+.kb-f.top .kb-k{padding-top:8px}
+.kb-k{font-size:14px;color:var(--ink2)}
+.kb-f select,.kb-f input[type=date]{justify-self:start;min-width:180px}
+.kb-linkrow{display:flex;gap:8px;align-items:center;min-width:0}
+.kb-linkrow input{flex:1}
+.kb-linkrow .btn{flex:none;height:36px}
+.kb-sec{display:flex;flex-direction:column;gap:6px}
+.kb-sec > span{font-size:15px;font-weight:600}
+.kb-sec input[type=text]{width:100%}
+.kb-err{margin:0;color:var(--bad);font-size:14px}
+.kb-note{margin:0;color:var(--ink2);font-size:14px}
+.kb-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:4px}
+.kb-foot .kb-del{color:var(--bad)}
+.kb-q{font-size:14px;font-weight:500}
+.kb-qb{display:flex;gap:8px}
+.kb-stages{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.kb-stages li{display:grid;grid-template-columns:8px minmax(0,1fr) 124px 28px 28px 28px;gap:8px;align-items:center}
+.kb-stages select{min-width:0;width:100%}
+.kb-stages.ser li{grid-template-columns:8px 44px minmax(0,1fr) 124px 28px}
+.kb-stages.ser input.kb-emoji{width:44px;height:36px;font-size:17px}
+.pop-m .ser-edit{font-size:14px;color:var(--link);padding:6px 10px;border-radius:999px;margin-top:2px}
+.pop-m .ser-edit:hover,.pop-m .ser-edit:focus-visible{background:var(--accent-soft)}
+
+/* The board on a phone: one column at a time across the screen, the sheet up from the bottom. */
+@media (max-width: 699px){
+  .kb{gap:16px}
+  .kb-h h2{font-size:22px;line-height:28px;letter-spacing:-.26px}
+  .kb-h .btn{flex:none}
+  .kb-cols{margin:-4px -16px;padding:4px 16px 16px;scroll-padding:0 16px;scroll-snap-type:x mandatory;gap:10px}
+  .kb-col{width:min(84vw,340px);scroll-snap-align:start;border-radius:22px;padding:12px}
+  .kb-card{border-radius:16px;padding:13px 14px}
+  .kb-add,.kb-ib{width:44px;height:44px;margin:-8px -6px -8px 0}
+  .kb-stage{height:30px;font-size:15px}
+  .kb-date,.kb-pri{font-size:13px}
+  dialog.dlg,dialog.dlg:has(.kb-form){width:100vw;max-width:100vw;margin:auto 0 0;border-radius:26px 26px 0 0;max-height:calc(100dvh - 44px - env(safe-area-inset-top))}
+  .dlg form{max-height:calc(100dvh - 44px - env(safe-area-inset-top))}
+  .dlg-h{padding:18px 16px 10px}
+  .dlg-b{padding:4px 16px calc(20px + env(safe-area-inset-bottom))}
+  .dlg .btn.plain{height:44px}
+  .kb-form input.kb-emoji,.kb-form input.kb-title{height:44px}
+  .kb-f{grid-template-columns:104px minmax(0,1fr)}
+  .kb-f select,.kb-f input[type=date]{min-width:0;width:100%;height:44px}
+  .kb-linkrow .btn,.kb-foot .btn{height:44px}
+  .kb-stages li{grid-template-columns:8px minmax(0,1fr) 96px 36px 36px 36px;gap:4px}
+  .kb-stages .kb-ib{width:36px;height:44px;margin:0}
+  .kb-stages.ser li{grid-template-columns:8px 48px minmax(0,1fr) 96px 36px}
+  .kb-stages.ser input.kb-emoji{width:48px;height:44px}
+}

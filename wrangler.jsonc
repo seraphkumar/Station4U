@@ -1,0 +1,60 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The Worker's name: it becomes part of your address, https://<name>.<your-subdomain>.workers.dev
+  // SETUP.md has Claude change it to something of yours (letters, numbers and dashes).
+  "name": "my-station",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-09-01",
+  "observability": { "enabled": true },
+
+  // The built page (dist). Everything goes through the Worker first, so the
+  // Station's files sit behind the login too.
+  "assets": { "directory": "dist", "binding": "ASSETS", "html_handling": "drop-trailing-slash", "run_worker_first": true },
+
+  "workers_dev": true,
+
+  // Settings that are not secret. Secrets (STATION_PASSWORD, MCP_SECRET, MCP_TOKEN and
+  // any app keys) are set with `npx wrangler secret put <NAME>`, never written here.
+  "vars": {
+    // The name on the login page, the browser tab and the Home Screen icon.
+    "STATION_NAME": "Station",
+    // Your name and a contact email, shown on /privacy and /terms (the developer apps ask for those pages).
+    "OWNER_NAME": "",
+    "CONTACT_EMAIL": "",
+    // The time zone a date typed in the Google Sheet is read in.
+    "TIME_ZONE": "America/Los_Angeles",
+
+    // OPTION A, Google Sheet: the Sheet's link (or just its ID). Blank means no Sheet is read.
+    // The Sheet must be shared as "Anyone with the link: Viewer". The first tab is read,
+    // unless the link points at another tab or SHEET_GID names one (the number after gid=
+    // in the address when that tab is open).
+    "SHEET_ID": "",
+    "SHEET_GID": "",
+
+    // OPTION B, developer apps (only the ones you were approved for; see SETUP.md).
+    // YouTube: the Google OAuth client ID (not secret; YOUTUBE_CLIENT_SECRET is a secret).
+    "YOUTUBE_CLIENT_ID": "",
+    // Instagram: the account ID, only if the login can't find the account by itself.
+    "IG_ACCOUNT_ID": ""
+  },
+
+  // The pulls: every minute the Worker checks whether anything is due; at :02 past each
+  // hour it pulls every connected app and reads the Google Sheet (src/worker.ts).
+  "triggers": { "crons": ["* * * * *"] },
+
+  // OPTIONAL file storage (R2) for post covers. Without it they are kept in the database,
+  // which is fine for covers. R2 asks for a payment card on the
+  // Cloudflare account even though the free allowance is large, so it is off by default.
+  // To turn it on: `npx wrangler r2 bucket create my-station-files`, then remove the two slashes below.
+  // "r2_buckets": [{ "binding": "THUMBS", "bucket_name": "my-station-files" }],
+
+  // Workers AI: reads each new post's hook (the text on screen) off its cover.
+  "ai": { "binding": "AI" },
+
+  "workflows": [{ "name": "my-station-pull", "binding": "SOCIAL_PULL", "class_name": "SocialPullWorkflow" }],
+
+  // The database. SETUP.md creates it and pastes its ID here.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "my-station", "database_id": "PASTE-D1-DATABASE-ID-HERE", "migrations_dir": "migrations" }
+  ]
+}

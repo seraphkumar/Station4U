@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4db4ff"/><stop offset=".5" stop-color="#0a8bff"/><stop offset="1" stop-color="#0058d6"/></linearGradient>
+<radialGradient id="sheen" cx=".5" cy="0" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<linearGradient id="rimg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".4" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#002a70" stop-opacity=".28"/></linearGradient>
+<linearGradient id="starg" gradientUnits="userSpaceOnUse" x1="0" y1="470" x2="0" y2="760"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e3f1ff"/></linearGradient>
+<linearGradient id="ringf" gradientUnits="userSpaceOnUse" x1="72" y1="256" x2="440" y2="256"><stop offset="0" stop-color="#fff" stop-opacity=".78"/><stop offset=".5" stop-color="#fff" stop-opacity=".96"/><stop offset="1" stop-color="#fff" stop-opacity=".78"/></linearGradient>
+<filter id="shadow" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="10"/></filter>
+<clipPath id="front"><rect x="40" y="256" width="432" height="120"/></clipPath>
+<path id="ring" fill-rule="evenodd" d="M72,256a184,70 0 1,0 368,0a184,70 0 1,0 -368,0ZM98,247a158,48 0 1,0 316,0a158,48 0 1,0 -316,0Z"/>
+<path id="star" d="M1966.74,608.55l-89.14-3.02-125.6-5.09c-23.78-.96-46.61-2.66-69.92-6.36l-29.68-6.59c-9.32-2.86-17.85-6.91-25.29-13.2-6.79-5.74-10.39-13.89-11.37-22.79-.98-8.88-.36-17.56,2.2-26.09l7.32-24.44-.07-.07-10.31,3.04c-2.05.6-3.83,1.88-5.06,3.63l-5.85,8.32c-7.36,10.48-15.6,19.49-25.25,28.02-36.43,32.2-80.24,43.83-127.72,50.37-20.96,2.89-41.21,4.78-62.4,5.64l-129.91,5.23-93.51,3.31c-5.36.19-9.59,4.58-8.43,9.86l110.95,5.59,109.08,6.24c27.81,1.59,70.85,6.38,95.67,16,37.79,14.66,26.08,46.75,18.93,80.92-.07.35-.12.69-.16,1.03l10.46-3.09c3.68-1.09,6.94-3.3,9.29-6.34,24.99-32.27,50.57-57.31,91.77-70.23,17.65-5.54,35.06-9.73,53.56-11.55l69.84-6.84,133.72-6.69,99.52-4.85c5.29-.26,9.1-5.05,7.35-10Z"/>
+</defs>
+<rect id="plate" width="512" height="512" rx="115" fill="url(#bg)"/>
+<rect id="sheenr" width="512" height="512" rx="115" fill="url(#sheen)"/>
+<rect id="rim" x="2" y="2" width="508" height="508" rx="113" fill="none" stroke="url(#rimg)" stroke-width="4"/>
+<g transform="translate(256 256) scale(1.08) translate(-256 -256)">
+<g transform="translate(256 256) scale(.5 1.45) translate(-1562 -614.5)"><use href="#star" fill="#fff" opacity=".2"/></g>
+<g transform="rotate(-18 256 256)"><use href="#ring" fill="#fff" opacity=".38"/></g>
+<g transform="translate(256 256) scale(.5 .95) translate(-1562 -614.5)">
+<use href="#star" fill="#003a9e" opacity=".34" transform="translate(0 18)" filter="url(#shadow)"/>
+<use href="#star" fill="url(#starg)"/>
+</g>
+<g transform="rotate(-18 256 256)">
+<g clip-path="url(#front)"><use href="#ring" fill="url(#ringf)"/></g>
+<circle cx="409" cy="220" r="17" fill="#fff"/>
+</g>
+</g>
+</svg>
