@@ -4,6 +4,8 @@
 
 **Try the live demo:** https://station4u-demo.seraphkumar-site.workers.dev (made-up numbers, no login, works on your phone too).
 
+**Read the manual:** [Station4U Manual (PDF)](docs/Station4U-Manual.pdf), a 10-page guide to every tab.
+
 Station4U is a dashboard for people who post short videos. It keeps your TikToks, Instagram Reels and YouTube Shorts in one list, links each post back to the hook and script you planned it from, and shows you what grew over the last month.
 
 ![The Posts tab: every video in one list, with its skip rate, shares and views on each app](docs/posts.png)
@@ -147,7 +149,7 @@ It shows what went up and down, and which scripts were behind your best posts. I
 - `CLAUDE.md`: what Claude needs to know to work on the code later.
 - `sheet-template.csv`: the columns for the Google Sheet.
 - `scripts/demo.mjs`: the sample data (`npm run demo`).
-- `docs/`: the pictures on this page.
+- `docs/`: the pictures on this page and the manual (`Station4U-Manual.pdf`).
 - `src/station/`: the page. `src/server/`: the server (login, pulls, the Sheet reader, the Claude connector, the Growth numbers).
 
 ## Privacy
