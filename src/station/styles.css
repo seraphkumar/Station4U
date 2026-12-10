@@ -732,3 +732,110 @@ dialog.dlg:has(.kb-form){width:min(680px,calc(100vw - 48px))}
   .kb-stages.ser li{grid-template-columns:8px 48px minmax(0,1fr) 96px 36px}
   .kb-stages.ser input.kb-emoji{width:48px;height:44px}
 }
+
+/* ---------- Posts: fewer numbers (the default) ----------
+   Skip rate and Shares, the gap, then Views (FEW_COLS in app.js). The same per-position rules as the full
+   set above, for five columns instead of nine. More numbers takes the class off. */
+.plist.few{--pa2:var(--pw-shares);--pw-all:calc(var(--pa1) + var(--pa2) + var(--pw-div) + var(--pb1))}
+.plist.few .pcols{grid-template-columns:var(--pplat) var(--pa1) var(--pa2) var(--pw-div) var(--pb1)}
+.plist.few .ptab{--gl:calc(var(--pplat) + var(--pa1) + var(--pa2) + 10px);--gr:calc(var(--pb1-t) + 10px)}
+.plist.few .ptab col:nth-child(3){width:calc(var(--pa2) + 10px)} .plist.few .ptab col:nth-child(4){width:14px} .plist.few .ptab col:nth-child(5){width:calc(var(--pb1-t) + 10px)}
+.plist.few .ptab tbody tr>:nth-child(5){--gw:var(--gr);--go:0px}
+.morebtn[aria-pressed="true"]{background:var(--accent-soft);color:var(--link)}
+.morebtn svg{width:14px;height:14px}
+/* A linked post: a highlight ring until the next redraw (openPost). */
+.post.hl{box-shadow:inset 0 0 0 2px var(--accent);border-radius:var(--r-cell)}
+
+/* ---------- Start here: the loop in three steps, top of Posts ---------- */
+.start{padding:18px 20px 16px;display:flex;flex-direction:column;gap:12px}
+.start-h{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.start-h h2{font-family:var(--fd);font-size:18px;font-weight:600;letter-spacing:-.012em}
+.start-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.start-step{width:100%;height:100%;display:grid;grid-template-columns:28px minmax(0,1fr);grid-template-rows:auto auto;gap:4px 10px;align-items:center;text-align:left;font:inherit;color:var(--ink);background:var(--card2);border:0;border-radius:var(--r-cell);padding:12px 14px;cursor:pointer}
+.start-step:hover{background:var(--fill2)}
+.start-step:focus-visible{outline:none;box-shadow:0 0 0 3.5px var(--ring)}
+.start-n{grid-row:1 / 3;align-self:start;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px}
+.start-t{font-size:15px}
+.start-l{grid-column:2;font-size:14px;color:var(--ink2);line-height:1.4}
+
+/* The How it works button, next to the dark mode switch. */
+.howbtn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;margin-right:4px;border:0;border-radius:999px;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+.howbtn:hover{background:var(--glass-on)}
+.howbtn svg{width:16px;height:16px}
+
+/* ---------- The card mark on Posts and its pop-up ---------- */
+.cardb{display:inline-flex;vertical-align:top;margin-left:3px;align-items:center;justify-content:center;width:20px;height:20px;color:var(--link);background:none;border:0;padding:0;cursor:pointer;border-radius:6px}
+.cardb svg{width:15px;height:15px}
+.cardb:hover{background:var(--accent-soft)}
+.cardpop{display:flex;flex-direction:column;gap:10px;width:340px;max-width:calc(100vw - 48px)}
+.cardpop h3{font-size:17px}
+.cardpop .btn{align-self:flex-start}
+.cp-sec{display:flex;flex-direction:column;gap:2px}
+.cp-sec p{font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.cp-k{font-size:13px;font-weight:600;color:var(--ink2)}
+.cp-script{white-space:pre-wrap;max-height:180px;overflow-y:auto}
+
+/* ---------- The card sheet's linked post ---------- */
+.kb-postbox{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0}
+.kb-f select.kb-post{width:100%;max-width:100%;min-width:0}
+.kb-nums{display:flex;flex-wrap:wrap;gap:6px 18px}
+.kb-num{display:flex;flex-direction:column;gap:1px}
+.kb-num b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.kb-num .pctsign{font-size:13px;color:var(--ink3)}
+.kb-empty{padding:0 2px}
+
+/* ---------- Growth ---------- */
+.g-sub{font-size:15px}
+.g-tile{gap:6px}
+.g-k{font-size:14px;color:var(--ink2)}
+.g-ch{font-size:14px}
+.g-good{color:var(--good);font-weight:600} .g-bad{color:var(--bad);font-weight:600} .g-same{color:var(--ink2);font-weight:600}
+.g-chart{display:block;overflow:visible}
+.g-grid{stroke:var(--hair);stroke-width:1}
+.g-ax{font-size:13px;fill:var(--ink2);font-family:var(--f)}
+.g-band{fill:var(--accent-soft);opacity:.45}
+.g-bandkey{background:color-mix(in srgb,var(--accent) 22%,transparent) !important;border-radius:3px !important}
+.g-line{fill:none;stroke:var(--orange);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.g-dot{fill:var(--blue);stroke:var(--card);stroke-width:1.5;cursor:default}
+.g-dot:hover{fill:var(--indigo)}
+.g-toplist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.g-top{display:grid;grid-template-columns:22px 50px minmax(0,1fr) auto;gap:14px;align-items:start;padding:12px 0;border-top:1px solid var(--hair)}
+.g-top:first-child{border-top:0}
+.g-rank{font-size:15px;font-weight:600;color:var(--ink2);padding-top:2px;text-align:right}
+.g-main{min-width:0;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.g-hook{font-weight:500;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.g-main .pmeta{white-space:normal;flex-wrap:wrap}
+.g-script{font-size:14px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
+.g-main .btn.plain{padding:0 8px;margin-left:-8px}
+.g-nums{display:grid;grid-template-columns:repeat(3,auto);gap:4px 20px;margin:0;text-align:right}
+.g-nums dt{font-size:13px;color:var(--ink2)}
+.g-nums dd{margin:0;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.g-nums .pctsign{font-size:13px;color:var(--ink3)}
+.g-per{font-size:13px;font-weight:400;color:var(--ink2)}
+.g-changes{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:15px}
+
+@media (max-width: 699px){
+  .capsule{width:auto;gap:0}
+  .howbtn{width:44px;height:44px;padding:0;margin:0;justify-content:center}
+  .howbtn span{display:none}
+  .howbtn svg{width:20px;height:20px}
+  .start{border-radius:26px;padding:16px}
+  .start-steps{grid-template-columns:1fr;gap:8px}
+  .start-step{min-height:44px;border-radius:16px}
+  .pmore-row{justify-content:flex-end}
+  .plist.few .pgrid{grid-template-columns:24px repeat(2,minmax(0,1fr)) 16px minmax(0,1fr)}
+  .plist.few .pg-r::before{grid-column:1 / 4}
+  .plist.few .pg-r::after{grid-column:5 / 6}
+  .g4.g-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .g-tile{padding:16px}
+  .g-tile .stat{font-size:30px}
+  .g-top{grid-template-columns:50px minmax(0,1fr);gap:12px}
+  .g-rank{display:none}
+  .g-nums{grid-column:1 / -1;grid-template-columns:repeat(3,minmax(0,1fr));text-align:left}
+  .g-script{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .kb-f select.kb-post{font-size:17px}
+  .cardpop{width:auto;max-width:none}
+  .cardb{position:relative;margin-left:8px}
+  .kb-postbox .btn{height:44px;font-size:17px}
+  .cardb::after{content:"";position:absolute;inset:-12px}
+}

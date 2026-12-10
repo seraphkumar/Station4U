@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { boardIn, boardOf, cardIn, cardOf, inStage, link, orderAt, DEFAULT_BOARD, type Card } from './board.ts';
+import { boardIn, boardOf, cardIn, cardOf, inStage, link, matchCardPosts, orderAt, plainWords, DEFAULT_BOARD, type Card } from './board.ts';
 
 test('board: no record is the template, a broken one is repaired', () => {
   assert.deepEqual(boardOf(null), DEFAULT_BOARD);
@@ -64,4 +64,38 @@ test('order: a card lands between its neighbors', () => {
   assert.equal(orderAt(col, 3), 4);
   assert.equal(orderAt(col, 99), 4);
   assert.equal(orderAt([], 0), 0);
+});
+
+test('card post: a post key, none, or empty; anything else is refused', () => {
+  assert.equal(cardOf({ title: 'x', post: 'tt:123' }, DEFAULT_BOARD).post, 'tt:123');
+  assert.equal(cardOf({ title: 'x', post: 'none' }, DEFAULT_BOARD).post, 'none');
+  assert.equal(cardOf({ title: 'x', post: 'fb:1' }, DEFAULT_BOARD).post, '');
+  assert.equal(cardOf({ title: 'x' }, DEFAULT_BOARD).post, '');
+  assert.deepEqual((cardIn({ post: ' ig:abc_1 ' }, DEFAULT_BOARD) as { fields: Partial<Card> }).fields, { post: 'ig:abc_1' });
+  assert.deepEqual((cardIn({ post: '' }, DEFAULT_BOARD) as { fields: Partial<Card> }).fields, { post: '' });
+  assert.ok('error' in cardIn({ post: 'my video' }, DEFAULT_BOARD));
+});
+
+test('card post: a Posted card finds the post that carries its hook, once', () => {
+  assert.equal(plainWords('Wait, WHAT?! 😳 Café'), 'wait what cafe');
+  const mk = (id: string, o: Record<string, unknown>): Card => cardOf({ id, title: id, status: 'posted', ...o }, DEFAULT_BOARD);
+  const posts = [
+    { key: 'yt:a', date: '2026-12-01', text: ['Wait what is this study trick'] },
+    { key: 'tt:a', date: '2026-12-01', text: ['wait... WHAT is this study trick?! #study'] },
+    { key: 'tt:b', date: '2026-11-02', text: ['Wait what is this study trick (part 1)'] },
+    { key: 'ig:c', date: '2026-11-20', text: ['', 'My dorm room tour'] },
+  ];
+  const got = matchCardPosts([
+    mk('k1', { hook: 'Wait what is this study trick' }),
+    mk('k2', { hook: 'Wait what is this study trick', posting: '2026-11-01' }),
+    mk('k3', { title: 'dorm room tour' }),
+    mk('k4', { hook: 'Not posted yet', status: 'ideas' }),
+    mk('k5', { hook: 'dorm room tour', post: 'none' }),
+    mk('k6', { hook: 'Tour' }),
+    mk('k7', { hook: 'Something nobody said' }),
+  ], posts);
+  // k1 takes the newest copy, TikTok first; k2 aims at its posting day; k3 falls back to its title.
+  assert.deepEqual(got, { k1: 'tt:a', k2: 'tt:b', k3: 'ig:c' });
+  // A post already linked is not taken again.
+  assert.deepEqual(matchCardPosts([mk('k1', { hook: 'my dorm room tour' }), mk('k9', { hook: 'x', post: 'ig:c' })], posts), {});
 });

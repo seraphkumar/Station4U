@@ -3,6 +3,7 @@ import { tip } from "./tip.js";
 import { captionHook } from "../server/post-meta.ts";
 import { seriesOf as seriesList0, seriesIn, seriesKeyOf, SERIES_LIMITS } from "../server/series.ts";
 import { boardOf, boardIn, cardOf, cardIn, inStage, orderAt, COLORS as KB_COLORS, LIMITS } from "../server/board.ts";
+import { growth as growthOf, videoNumbers, NOTE as G_NOTE } from "../server/growth.ts";
 
 (() => {
 "use strict";
@@ -31,12 +32,12 @@ const TABS = [["social","Social Live"]];
 // No pulled posts yet is normal, not a failure.
 const OPTIONAL_TABS = new Set(["social"]);
 /* Each view: key and name, in tab order. The first one opens by default. */
-const VIEWS = [["posts","Posts"],["cms","CMS"]];
+const VIEWS = [["posts","Posts"],["cms","CMS"],["growth","Growth"]];
 const HOME = VIEWS[0][0];
 /* The other tabs, their number keys and their addresses land on Posts. Desktop is unchanged. PHONE_W
    matches styles.css. */
 const PHONE = matchMedia("(max-width: 699px)");
-const PHONE_VIEWS = new Set(["posts", "cms"]);
+const PHONE_VIEWS = new Set(["posts", "cms", "growth"]);
 const views = () => PHONE.matches ? VIEWS.filter(v => PHONE_VIEWS.has(v[0])) : VIEWS;
 /* The apps posts come from: the page's short key, the server's provider name, the name shown. */
 const PLATS = ["tt", "ig", "yt"];
@@ -78,10 +79,13 @@ const MI = {
   // A day on a calendar page.
   tag: svgI('<path d="M1.5 8l3.6-3.9h8.3a1.1 1.1 0 0 1 1.1 1.1v5.6a1.1 1.1 0 0 1-1.1 1.1H5.1z"/><circle cx="5.6" cy="8" r="1" fill="currentColor" stroke="none"/>'), // sideways, point on the left
   day: svgI('<rect x="2.2" y="3" width="11.6" height="10.8" rx="2.2"/><path d="M2.2 6.6h11.6M5.4 1.8v2.4M10.6 1.8v2.4"/>'),
+  // A card on a board: the CMS mark on a post made from a card.
+  card: svgI('<rect x="2.2" y="2.6" width="11.6" height="10.8" rx="2"/><path d="M5 6h6M5 8.6h6M5 11.2h3.4"/>'),
   flask: svgI('<path d="M6.2 2.2h3.6M6.9 2.2v4.1L3.3 12a1.3 1.3 0 0 0 1.1 2h7.2a1.3 1.3 0 0 0 1.1-2L9.1 6.3V2.2"/><path d="M5.1 10.2h5.8"/>'),
 };
 // The views' icons: plain line glyphs that take the tab's color (blue when current).
 const NAVI = {
+  growth: svgI('<path d="M2 12l3.6-3.8 2.6 2.4L14 4.6"/><path d="M10.4 4.6H14v3.6"/>'),
   viralnet: svgI('<path d="M2 12l3.6-3.8 2.6 2.4L14 4.6"/><path d="M10.4 4.6H14v3.6"/>'),
   testing: svgI('<path d="M6.2 2.2h3.6M6.9 2.2v4.1L3.3 12a1.3 1.3 0 0 0 1.1 2h7.2a1.3 1.3 0 0 0 1.1-2L9.1 6.3V2.2"/><path d="M5.1 10.2h5.8"/>'),
   cms: svgI('<path d="M10.6 2.6l2.8 2.8-7.6 7.6-3.4.6.6-3.4z"/><path d="M9.2 4l2.8 2.8"/>'),
@@ -124,9 +128,11 @@ const LV = { rows:{}, err:{}, at:{}, got:{}, raw:{} };
 const D = { posts:[], tt:[], ig:[], yt:[], social:[] };
 let DB = null, LIVE = null, BOOTED = false;
 let VIEW = HOME;
-const UI = { pSort:"new", pPlat:"all", pSeries:"all", refreshing:false, pulling:0 };
+// pCols: Posts shows Views, Skip rate and Shares ("few") or every number ("more"); gTop: Growth's top 5 by
+// views or by shares; start: the Start here strip on Posts, shown until closed ("hide").
+const UI = { pSort:"new", pPlat:"all", pSeries:"all", pCols:"few", gTop:"views", start:"show", refreshing:false, pulling:0 };
 /* Filters survive a reload, on this device only. */
-const UI_KEYS = ["pSort","pPlat","pSeries"];
+const UI_KEYS = ["pSort","pPlat","pSeries","pCols","gTop","start"];
 const UI_STORE = "station-ui";
 try { const saved = JSON.parse(localStorage.getItem(UI_STORE) || "{}"); for (const k of UI_KEYS) if (typeof saved[k] === "string") UI[k] = saved[k]; } catch(e){}
 function saveUI(){ try { localStorage.setItem(UI_STORE, JSON.stringify(Object.fromEntries(UI_KEYS.map(k => [k, UI[k]])))); } catch(e){} }
@@ -393,7 +399,8 @@ function render(animate){
 
   // A glow older than its 1.3s is dropped before the draw, so a later redraw never plays it again.
   for (const [k, at] of FLASH_AT) if (performance.now() - at > 1300){ FLASH.delete(k); FLASH_AT.delete(k); }
-  v.innerHTML = liveBanner() + ({cms:vCms, posts:vPosts}[VIEW] || vPosts)();
+  linkMap();
+  v.innerHTML = liveBanner() + ({cms:vCms, posts:vPosts, growth:vGrowth}[VIEW] || vPosts)();
   drawnView = VIEW;
   watchHead();
 }
@@ -493,9 +500,14 @@ const avgCell = x => { const w = watched(x);
 // Skip rate, retention rate, avg watched and shares on the left, a gap, then views, likes and comments.
 // SUM_SPLIT is where the gap goes; withDiv puts it into a row of cells. Labels with the vowels out, all
 // about the same length; the full name stays in the hover title.
-const SUM_COLS = [["Skip rate", x => skipBtn(x), "ff", "skip", "Skp rt"], ["Retention rate", x => retCell(x), "clock", "ret5", "Rtn rt"], ["Avg watched", x => avgCell(x), "play", "avgpct", "Avg wt"], ["Share rate", x => rateCell(x, "shares"), "share", "shares", "Shr rt"],
+const ALL_COLS = [["Skip rate", x => skipBtn(x), "ff", "skip", "Skp rt"], ["Retention rate", x => retCell(x), "clock", "ret5", "Rtn rt"], ["Avg watched", x => avgCell(x), "play", "avgpct", "Avg wt"], ["Share rate", x => rateCell(x, "shares"), "share", "shares", "Shr rt"],
   ["Views", x => cnt(x.views), "eye", "views", "Vws"], ["Like rate", x => rateCell(x, "likes"), "heart", "likes", "Lk rt"], ["Comment rate", x => rateCell(x, "comments"), "bubble", "comments", "Cmt rt"]];
-const SUM_SPLIT = 4;
+// By default only Skip rate and Shares, then Views (FEW_COLS); More numbers (UI.pCols) shows them all.
+// setCols runs before each draw of Posts; the .plist.few rules in styles.css place the short set.
+const FEW_COLS = ["skip", "shares", "views"];
+let SUM_COLS = ALL_COLS, SUM_SPLIT = 4;
+const colsFew = () => UI.pCols !== "more";
+function setCols(){ SUM_COLS = colsFew() ? ALL_COLS.filter(c => FEW_COLS.includes(c[3])) : ALL_COLS; SUM_SPLIT = colsFew() ? 2 : 4; }
 const withDiv = (cells, div) => { const a = [...cells]; a.splice(SUM_SPLIT, 0, div); return a.join(""); };
 // Hovering a number (tip from charts.js): views and the skip rate show the reach tier (Test,
 // Micro, ...); likes, comments and shares show
@@ -572,13 +584,13 @@ function postHead(n, total){
   if (PHONE.matches) return `<div class="phead phone"><span class="row pleft">${pullHTML()}</span></div>`;
   return `<div class="phead"><span class="row pleft">${pullHTML()}</span><span class="pcols" role="group" aria-label="Sort by"><span></span>${withDiv(SUM_COLS.map(([k, , i, sk, short]) => `<button type="button" class="n sorth" data-sort="${sk}" aria-pressed="${UI.pSort === sk}" aria-label="Sort by ${esc(k.toLowerCase())}">${ic(i, k, short || k)}</button>`), `<span class="pdiv" aria-hidden="true"></span>`)}</span></div>`;
 }
-const PCOLS = `<colgroup><col class="cp">${withDiv(SUM_COLS.map(c => `<col class="c-${c[3]}">`), `<col class="c-div">`)}</colgroup>`;
+const PCOLS = () => `<colgroup><col class="cp">${withDiv(SUM_COLS.map(c => `<col class="c-${c[3]}">`), `<col class="c-div">`)}</colgroup>`;
 function statsTable(plats){
   if (PHONE.matches) return phoneStats(plats);
   const head = withDiv(SUM_COLS.map(([k]) => `<th scope="col">${esc(k)}</th>`), `<td class="pdiv" aria-hidden="true"></td>`);
   const hasTip = (x, k) => k === "ret5" ? x.ret5 != null : k === "avgpct" ? watched(x) != null : k === "views" || k === "skip" ? x.views != null || x.skip != null : x[k] != null;
   const line = ([k, x]) => `<tr><th scope="row">${pdotHTML(k, x ? "" : ": not posted there")}</th>${withDiv(SUM_COLS.map(([, f, , tk]) => `<td class="n"${x && hasTip(x, tk) ? ` data-tip="${esc(x.key)}" data-k="${tk}"` : ""}>${x ? f(x) : BLANK}</td>`), `<td class="pdiv" aria-hidden="true"></td>`)}</tr>`;
-  return `<table class="ptab">${PCOLS}<thead class="sr"><tr><th scope="col">Platform</th>${head}</tr></thead><tbody>${plats.map(line).join("")}</tbody></table>`;
+  return `<table class="ptab">${PCOLS()}<thead class="sr"><tr><th scope="col">Platform</th>${head}</tr></thead><tbody>${plats.map(line).join("")}</tbody></table>`;
 }
 const postStats = p => statsTable([[p.plat, p]]);
 // The phone's metric table: one table per post, the seven metric icons once across the top in the
@@ -713,7 +725,7 @@ function hookHTML(p, hook){
   const txt = String(hook || "No hook yet").trim(), cut = txt.search(/\S+$/);
   const head = txt.slice(0, cut), last = txt.slice(cut);
   const attrs = `data-hook="${esc(p.key)}" title="${esc(hook ? hook + " (click to change)" : "Type the hook")}"`;
-  return `<div class="hook">${vid(p).some(isPhoto) ? PHOTO_MARK : ""}${head ? `<span class="hookb" role="button" tabindex="0" ${attrs}>${esc(head)}</span>` : ""}<span class="hooknw"><span class="hookb"${head ? "" : ' role="button" tabindex="0"'} ${attrs}>${esc(last)}</span>${tagsTag(p, vid(p))}</span></div>`;
+  return `<div class="hook">${vid(p).some(isPhoto) ? PHOTO_MARK : ""}${head ? `<span class="hookb" role="button" tabindex="0" ${attrs}>${esc(head)}</span>` : ""}<span class="hooknw"><span class="hookb"${head ? "" : ' role="button" tabindex="0"'} ${attrs}>${esc(last)}</span>${tagsTag(p, vid(p))}${cardMark(p)}</span></div>`;
 }
 function hookPop(btn){
   const p = postByKey(btn.dataset.hook); if (!p) return;
@@ -821,11 +833,13 @@ function postListHTML(){
     avgpct:(a,b)=>(high(b,watched)??-1)-(high(a,watched)??-1)};
   // One long list, no week groups. Latest keeps D.posts' order (newest first).
   if (sorters[F.pSort]) list.sort(sorters[F.pSort]);
-  if (!list.length) return `<div class="group empty"><h3>No posts here</h3><p class="muted">${liveReady() ? "No posts match these filters." : "Loading posts…"}</p></div>`;
+  if (!list.length) return !D.posts.length && liveReady()
+    ? `<div class="group empty"><h3>No posts yet</h3><p class="muted">Connect your apps or a Google Sheet (SETUP.md shows how) and your posts show up here within the hour.</p></div>`
+    : `<div class="group empty"><h3>No posts here</h3><p class="muted">${liveReady() ? "No posts match these filters. Pick All to see every post." : "Loading posts…"}</p></div>`;
   const t = enterAt ? performance.now() - enterAt : 0;
   const settle = !enterAt || t < 900;
   if (!enterAt) enterAt = performance.now();
-  return `<div class="group plist${settle ? " in" : ""}"${settle ? ` style="--t:${Math.round(t)}ms"` : ""}>${postHead(list.length, total)}${list.map(all ? videoRow : postRow).join("")}</div>`;
+  return `<div class="group plist${colsFew() ? " few" : ""}${settle ? " in" : ""}"${settle ? ` style="--t:${Math.round(t)}ms"` : ""}>${postHead(list.length, total)}${list.map(all ? videoRow : postRow).join("")}</div>`;
 }
 /* Top records: the best single post copy for views, skip rate (lowest) and like rate, in the pop-up
    under the Station's icon, top left of every tab. All posts, whatever the Posts filters say. Like
@@ -862,14 +876,152 @@ function vPosts(){
   // value that is none of these falls back to All.
   const opts = serFilterOpts();
   if (!opts.some(([v]) => v === UI.pSeries)) UI.pSeries = "all";
-  if (PHONE.matches) return `<section class="sec posts"><div id="postList">${postListHTML()}</div></section>`;
-  return `<section class="sec posts"><div class="spread filters">
+  setCols();
+  if (PHONE.matches) return `${startHTML()}<section class="sec posts"><div class="row pmore-row">${moreBtn()}</div><div id="postList">${postListHTML()}</div></section>`;
+  return `${startHTML()}<section class="sec posts"><div class="spread filters">
       <div class="row">${segHTML("pPlat", [["all","All"],["tt","TikTok",MI.tiktok,true],["ig","Instagram",MI.instagram,true],["yt","YouTube",MI.youtube,true]], UI.pPlat, "Platform")}
 </div>
-      <div class="row">${serList().length ? `<select id="fSeries" aria-label="Series">${opts.map(([v,l]) => `<option value="${esc(v)}" ${UI.pSeries===v?"selected":""}>${esc(v === "all" || v === "none" ? l : serLabel(v, l))}</option>`).join("")}</select>` : ""}<button type="button" class="btn" data-ser-edit>${serList().length ? "Edit series" : "Add series"}</button></div>
+      <div class="row">${moreBtn()}${serList().length ? `<select id="fSeries" aria-label="Series">${opts.map(([v,l]) => `<option value="${esc(v)}" ${UI.pSeries===v?"selected":""}>${esc(v === "all" || v === "none" ? l : serLabel(v, l))}</option>`).join("")}</select>` : ""}<button type="button" class="btn" data-ser-edit>${serList().length ? "Edit series" : "Add series"}</button></div>
     </div>
     <div id="postList">${postListHTML()}</div></section>`;
 }
+// More numbers: the rest of the columns (Retention rate, Avg watched, Likes, Comments), remembered.
+const moreBtn = () => `<button type="button" class="btn morebtn" data-act="moreCols" aria-pressed="${!colsFew()}">${colsFew() ? MI.plus : MI.minus}<span>${colsFew() ? "More numbers" : "Fewer numbers"}</span></button>`;
+
+/* ---------- Start here ----------
+   The loop in three steps at the top of Posts, until it is closed (UI.start). How it works, in the top
+   bar, brings it back. */
+function startHTML(){
+  if (UI.start === "hide") return "";
+  const step = (n, name, where, line, attr) => `<li><button type="button" class="start-step" ${attr}><span class="start-n" aria-hidden="true">${n}</span><span class="start-t"><b>${name}</b>${where ? ` <span class="muted">on ${where}</span>` : ""}</span><span class="start-l">${line}</span></button></li>`;
+  return `<section class="group start" aria-labelledby="startT"><div class="start-h"><h2 id="startT">Start here</h2><button type="button" class="kb-ib" data-act="startClose" aria-label="Close Start here" title="Close">${MI.x}</button></div>
+    <ol class="start-steps">
+      ${step(1, "Plan", "CMS", "Write the hook and the script on a card.", 'data-go="cms"')}
+      ${step(2, "Post", "", "Post it. Every hour the Station pulls the numbers and links the post to its card.", 'data-act="toList"')}
+      ${step(3, "Learn", "Growth", "See what grew and which scripts worked.", 'data-go="growth"')}
+    </ol>
+    <p class="fine muted">Claude can do all of it for you through the connector: plan cards, read your numbers, sum up the month.</p></section>`;
+}
+
+/* ---------- card to post ----------
+   A card names the post it became (`post`, board.ts); its other copies are found by pairing. Posts shows a
+   card mark after the hook of a linked video; the card sheet shows the post's numbers. */
+let CARD_AT = new Map();
+function linkMap(){ CARD_AT = new Map(kbCards().filter(c => c.post && c.post !== "none").map(c => [c.post, c])); }
+const cardForVid = p => vid(p).map(x => CARD_AT.get(x.key)).find(Boolean) || null;
+function cardMark(p){
+  const c = cardForVid(p); if (!c) return "";
+  return `<button type="button" class="cardb" data-card-pop="${esc(c.id)}" title="Made from a CMS card" aria-label="${esc("Made from the CMS card " + (c.title || "Untitled"))}">${MI.card}</button>`;
+}
+function cardPop(btn){
+  const c = kbCard(btn.dataset.cardPop); if (!c) return;
+  const sec = (k, v, cls = "") => `<div class="cp-sec"><span class="cp-k">${k}</span>${v ? `<p class="${cls}">${esc(v)}</p>` : `<p class="muted">None written</p>`}</div>`;
+  openPop(btn, `<div class="cardpop"><span class="fine muted">Made from this card</span><h3>${c.emoji ? `<span aria-hidden="true">${esc(c.emoji)}</span> ` : ""}${esc(c.title || "Untitled")}</h3>
+    ${sec("Hook", c.hook)}${sec("Script", c.script, "cp-script")}${sec("Caption", c.caption)}
+    <button class="btn primary sm" type="button" data-open-card="${esc(c.id)}">Open card</button></div>`);
+}
+// The numbers of the video a card links to, the way Growth counts a video (growth.ts videoNumbers).
+function kbPostNums(p){
+  const v = vid(p), n = videoNumbers({key:p.key, date:p.date, hook:"", series:"", copies:v.map(x => ({plat:x.plat, views:x.views, skip:x.skip, shares:x.shares}))});
+  const lk = v.filter(x => x.likes != null && x.views > 0), likes = lk.length ? lk.reduce((a, x) => a + x.likes, 0) / lk.reduce((a, x) => a + x.views, 0) * 100 : null;
+  const stat = (k, html) => `<span class="kb-num"><span class="kb-k">${k}</span><b>${html}</b></span>`;
+  return `<div class="kb-nums">${stat("Views", n.views == null ? "–" : fmtN(n.views))}${stat("Skip rate", skipHTML(n.skip))}${stat("Shares", n.shareRate == null ? "–" : n.shareRate.toFixed(1) + " per 100")}${stat("Likes", likes == null ? "–" : likes.toFixed(1) + " per 100")}</div>`;
+}
+const postLabel = p => `${p.date ? fmtDL(p.date) + " · " : ""}${(vid(p).map(x => x.hook).find(Boolean) || "No hook yet").slice(0, 70)}`;
+function kbPostPick(c){
+  const leads = D.posts.filter(p => vid(p)[0] === p);
+  const cur = c.post && c.post !== "none" ? postByKey(c.post) : null, curLead = cur ? vid(cur)[0] : null;
+  const list = leads.slice(0, 60); if (curLead && !list.includes(curLead)) list.push(curLead);
+  // The linked video's option carries the key the card holds, so saving another field never rewrites it.
+  const opts = [opt("", "None yet: links itself by the hook once Posted", c.post), opt("none", "None", c.post),
+    ...list.map(p => opt(p === curLead ? c.post : p.key, postLabel(p), c.post))];
+  if (c.post && c.post !== "none" && !cur) opts.push(opt(c.post, "A post the Station no longer has", c.post));
+  const pick = `<select name="post" class="kb-post" aria-label="Linked post">${opts.join("")}</select>`;
+  if (!curLead) return pick;
+  return `<div class="kb-postbox">${pick}${kbPostNums(curLead)}<button class="btn sm" type="button" data-open-post="${esc(curLead.key)}">Show on Posts</button></div>`;
+}
+// Posts, every app and series, scrolled to one video's row.
+function openPost(key){
+  closeDlg(); closePop();
+  UI.pPlat = "all"; UI.pSeries = "all"; saveUI();
+  // Straight to Posts without the hashchange redraw, which would scroll back to the top.
+  if (location.hash !== "#posts") history.pushState(null, "", "#posts");
+  VIEW = "posts"; tip.hide(); render();
+  const row = document.querySelector(`.post[data-key="${CSS.escape("v:" + key)}"]`);
+  if (row){ row.classList.add("hl"); row.scrollIntoView({block:"center"}); }
+}
+
+/* ---------- Growth ----------
+   This 30 days against the 30 before, every post as a dot, the top 5 with their scripts, and what changed
+   per series. The numbers come from src/server/growth.ts, the same as the MCP tool growth. */
+function growthVideos(){
+  return D.posts.filter(p => vid(p)[0] === p).map(p => {
+    const v = vid(p), c = cardForVid(p);
+    return {key:p.key, date:p.date, hook:v.map(x => x.hook).find(Boolean) || "", series:v.map(x => x.series).find(Boolean) || "",
+      copies:v.map(x => ({plat:x.plat, views:x.views, skip:x.skip, shares:x.shares})), card:c ? {id:c.id, title:c.title, hook:c.hook, script:c.script} : null};
+  });
+}
+const shortDay = s => { const d = parseD(s); return `${MON[d.getMonth()]} ${d.getDate()}`; };
+function gTile(t){
+  const f = v => v == null ? "–" : t.key === "posts" ? String(v) : t.key === "views" ? fmtN(v) : t.key === "skip" ? fmtP(v, 0) : v.toFixed(1);
+  const was = t.before == null ? "" : `from ${f(t.before)}`;
+  const word = t.change == null ? "" : t.change === "same" ? "Same" : t.change === "up" ? "Up" : "Down";
+  const cls = t.better == null ? "g-same" : t.better ? "g-good" : "g-bad";
+  const arrow = t.change === "up" ? "▲" : t.change === "down" ? "▼" : "";
+  const judge = t.better == null ? "" : t.better ? ", better" : ", worse";
+  const line = t.change == null ? `<span class="muted">${t.now == null ? "No number in the last 30 days" : "Nothing to compare with yet"}</span>`
+    : `<span class="${cls}">${arrow ? `<span aria-hidden="true">${arrow}</span> ` : ""}${word} ${was}${judge}</span>`;
+  return `<div class="group pad g-tile"><span class="g-k">${esc(t.label)}${t.lowerIsBetter ? ` <span class="fine muted">(lower is better)</span>` : ""}</span><span class="stat">${f(t.now)}</span><span class="g-ch">${line}</span></div>`;
+}
+function gChart(g){
+  const pts = g.points; if (pts.length < 2) return `<p class="muted">The chart needs posts with views on at least two days.</p>`;
+  const W = Math.max(280, (($("#view") && $("#view").clientWidth) || 800) - 48), H = PHONE.matches ? 220 : 280;
+  const L = 48, R = 12, Tp = 14, B = 28;
+  const day = s => parseD(s).getTime(), x0 = Math.min(...pts.map(p => day(p.date))), x1 = Math.max(day(g.today), ...pts.map(p => day(p.date)));
+  const vs = pts.map(p => Math.max(1, p.views)), lo = Math.min(...vs), hi = Math.max(...vs), log = hi / lo > 20;
+  const yv = log ? v => Math.log10(Math.max(1, v)) : v => v;
+  const ylo = log ? Math.floor(Math.log10(lo)) : 0, yhi = log ? Math.ceil(Math.log10(hi)) : hi * 1.08 || 1;
+  const X = t => (L + (x1 === x0 ? 0.5 : (t - x0) / (x1 - x0)) * (W - L - R)).toFixed(1);
+  const Y = v => (Tp + (1 - (yv(v) - ylo) / ((yhi - ylo) || 1)) * (H - Tp - B)).toFixed(1);
+  const ticks = log ? Array.from({length:yhi - ylo + 1}, (_, i) => 10 ** (ylo + i)) : [0, 1, 2, 3].map(i => hi * 1.08 * i / 3);
+  const grid = ticks.map(v => `<line class="g-grid" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="g-ax" x="${L - 8}" y="${+Y(v) + 4}" text-anchor="end">${fmtN(v)}</text>`).join("");
+  const nx = PHONE.matches ? 3 : 6, xt = Array.from({length:nx}, (_, i) => x0 + (x1 - x0) * i / (nx - 1));
+  const xax = xt.map((t, i) => `<text class="g-ax" x="${X(t)}" y="${H - 8}" text-anchor="${i === 0 ? "start" : i === nx - 1 ? "end" : "middle"}">${shortDay(iso(new Date(t)))}</text>`).join("");
+  const band = `<rect class="g-band" x="${X(Math.max(x0, day(g.period.from)))}" y="${Tp}" width="${Math.max(0, X(x1) - X(Math.max(x0, day(g.period.from))))}" height="${H - Tp - B}"/>`;
+  const line = g.median.map((m, i) => `${i ? "L" : "M"}${X(day(m.date))} ${Y(Math.max(1, m.views))}`).join("");
+  const dots = pts.map(p => `<circle class="g-dot" cx="${X(day(p.date))}" cy="${Y(Math.max(1, p.views))}" r="4.5" data-tip="" data-tip-html="${esc(tip.rows(p.hook || "No hook yet", [["Posted", fmtDL(p.date)], ["Views", fmtN(p.views)]]))}"/>`).join("");
+  return `<svg class="g-chart" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Views per post over time, with a running median line">${band}${grid}${xax}<path class="g-line" d="${line}"/>${dots}</svg>
+    <div class="keys"><span class="key"><i style="background:var(--blue)"></i>A post's views (all its apps)</span><span class="key"><i style="background:var(--orange)"></i>Running median of 7 posts${log ? ", on a log scale" : ""}</span><span class="key"><i class="g-bandkey"></i>Last 30 days</span></div>`;
+}
+function gTopRow(t, i){
+  const p = postByKey(t.key), v = p ? vid(p) : [];
+  const script = t.card && t.card.script ? t.card.script.replace(/\s+/g, " ").trim() : "";
+  const cardLine = t.card ? `<p class="g-script"><span class="cp-k">Script</span> ${script ? esc(script.length > 180 ? script.slice(0, 180) + "…" : script) : `<span class="muted">No script on the card</span>`}</p>
+      <button type="button" class="btn plain sm" data-open-card="${esc(t.card.id)}">${MI.card}<span>Open card</span></button>`
+    : `<p class="g-script muted">No card linked</p>`;
+  const meta = [fmtDL(t.date), t.plats.map(k => pdotHTML(k)).join(""), t.series ? esc(t.series) : ""].filter(Boolean).join('<span class="psep" aria-hidden="true">·</span>');
+  return `<li class="g-top"><span class="g-rank num">${i + 1}</span>${v.length ? postThumb(...v) : `<span class="pthumb" aria-hidden="true"></span>`}
+    <div class="g-main"><p class="g-hook">${esc(t.hook || "No hook yet")}</p><p class="pmeta">${meta}</p>${cardLine}</div>
+    <dl class="g-nums"><div><dt>Views</dt><dd>${t.views == null ? "–" : fmtN(t.views)}</dd></div><div><dt>Skip rate</dt><dd>${skipHTML(t.skip)}</dd></div><div><dt>Shares</dt><dd>${t.shareRate == null ? "–" : `${t.shareRate.toFixed(1)} <span class="g-per">per 100</span>`}</dd></div></dl></li>`;
+}
+function vGrowth(){
+  const g = growthOf(growthVideos(), iso(new Date()));
+  if (!g.enough) return `<section class="sec growth"><div class="group empty"><h3>Not enough posts yet</h3><p class="muted">${liveReady() ? `Growth needs at least 3 posts: connect your apps or a Google Sheet, then keep posting.` : "Loading posts…"}</p></div></section>`;
+  const top = UI.gTop === "shares" ? g.top.shares : g.top.views;
+  return `<section class="sec growth">
+    <p class="muted g-sub">The last 30 days (${shortDay(g.period.from)} to ${shortDay(g.period.to)}) against the 30 before. A video on several apps counts once.</p>
+    <div class="grid g4 g-tiles">${g.tiles.map(gTile).join("")}</div>
+    <div class="group pad"><h3>Views per post</h3>${gChart(g)}</div>
+    <div class="group pad"><div class="spread"><h3>Top 5, last 30 days</h3>${segHTML("gTop", [["views","By views"],["shares","By shares"]], UI.gTop, "Rank the top 5")}</div>
+      ${top.length ? `<ol class="g-toplist">${top.map(gTopRow).join("")}</ol>` : `<p class="muted">No posts with ${UI.gTop === "shares" ? "shares" : "views"} in the last 30 days.</p>`}</div>
+    <div class="group pad"><h3>What changed</h3>
+      ${g.changes.length ? `<ul class="g-changes">${g.changes.map(c => `<li><span class="${c.change === "up" ? "g-good" : c.change === "down" ? "g-bad" : "g-same"}"><span aria-hidden="true">${c.change === "up" ? "▲" : c.change === "down" ? "▼" : "="}</span></span> ${esc(c.text)}</li>`).join("")}</ul>`
+        : `<p class="muted">No series has 3 posts on both sides yet. Give your posts a series on Posts (the tag after each hook) to compare them.</p>`}
+      <p class="fine muted">${esc(G_NOTE)}</p></div>
+  </section>`;
+}
+let GROWTH_RZ = 0;
+addEventListener("resize", () => { if (VIEW !== "growth") return; clearTimeout(GROWTH_RZ); GROWTH_RZ = setTimeout(() => render(), 150); });
 
 const tipAttr = (title, rows) => ` data-tip="" data-tip-html="${esc(tip.rows(title, rows))}"`;
 // The kit's series are the owner's own (config/series, src/server/series.ts): the list is
@@ -927,6 +1079,7 @@ function vCms(){
   if (!DB) return `<div class="group banner"><p>The CMS saves to this page's database, which isn't available in this view.</p></div>`;
   const b = kbBoard(), cards = kbCards(b);
   return `<div class="kb"><div class="kb-h"><h2>${b.emoji ? `<span class="kb-bemo" aria-hidden="true">${esc(b.emoji)}</span>` : ""}${esc(b.title)}</h2><button type="button" class="btn sm" data-kb-settings>Edit board</button></div>
+    ${cards.length ? "" : `<p class="muted kb-empty">No cards yet. Press + on ${esc(b.stages[0].name)} to plan your first video.</p>`}
     <div class="kb-cols">${b.stages.map(s => kbColHTML(s, inStage(cards, s.key))).join("")}</div></div>`;
 }
 
@@ -973,6 +1126,7 @@ function kbOpen(id, fresh){
         ${kbField("Priority", `<select name="priority" aria-label="Priority">${opt("", "None", c.priority)}${Object.entries(KB_PRI).map(([k, l]) => opt(k, l, c.priority)).join("")}</select>`)}
         ${kbField("Posting", `<input type="date" name="posting" value="${esc(c.posting)}" aria-label="Posting date">`)}
         ${kbField("Status", `<select name="status" aria-label="Status">${b.stages.map(s => opt(s.key, s.name, c.status)).join("")}</select>`)}
+        ${kbField("Linked post", kbPostPick(c), "top")}
         ${kbField("Notes", `<textarea name="notes" rows="3" maxlength="${LIMITS.notes}" aria-label="Notes" placeholder="The idea in a few sentences">${esc(c.notes)}</textarea>`, "top")}
         ${kbField("Assets folder", kbLink("assets", c.assets, "Assets folder link"))}
         ${kbField("Example", kbLink("example", c.example, "Example link"))}
@@ -992,7 +1146,7 @@ function kbOpen(id, fresh){
 function kbSaveForm(form){
   const id = form.dataset.kbForm, c = kbCard(id); if (!c || !DB) return;
   const v = n => form.elements[n] ? form.elements[n].value : "";
-  const now = {title:v("title"), emoji:v("emoji"), priority:v("priority"), posting:v("posting"), status:v("status"), notes:v("notes"), assets:v("assets"), example:v("example"), hook:v("hook"), script:v("script"), preprod:v("preprod"), caption:v("caption"), comments:[v("comment0"), v("comment1")]};
+  const now = {title:v("title"), emoji:v("emoji"), priority:v("priority"), posting:v("posting"), status:v("status"), notes:v("notes"), assets:v("assets"), example:v("example"), hook:v("hook"), script:v("script"), preprod:v("preprod"), caption:v("caption"), comments:[v("comment0"), v("comment1")], post:v("post")};
   const b = kbBoard(), patch = {}, err = form.querySelector(".kb-err");
   let said = "";
   for (const [k, val] of Object.entries(now)){
@@ -1010,7 +1164,7 @@ function kbSaveForm(form){
   if (patch.status){ const sibs = inStage(kbCards(b), patch.status).filter(x => x.id !== id); patch.order = orderAt(sibs, sibs.length); }
   kbWrite(() => DB.doc("cards/" + id).update({...patch, updatedAt:nowISO()}));
   // A link just saved gets its Open button.
-  if ("assets" in patch || "example" in patch){ const at = document.activeElement && document.activeElement.name; if (dlg().open && form.isConnected) queueMicrotask(() => { if (dlg().open && dlg().querySelector(`[data-kb-form="${CSS.escape(id)}"]`)){ kbOpen(id); const f = at && dlg().querySelector(`[name="${at}"]`); if (f) f.focus(); } }); }
+  if ("assets" in patch || "example" in patch || "post" in patch){ const at = document.activeElement && document.activeElement.name; if (dlg().open && form.isConnected) queueMicrotask(() => { if (dlg().open && dlg().querySelector(`[data-kb-form="${CSS.escape(id)}"]`)){ kbOpen(id); const f = at && dlg().querySelector(`[name="${at}"]`); if (f) f.focus(); } }); }
 }
 
 /* The board's own settings: its title, emoji and stages. Worked on as a draft and saved
@@ -1205,6 +1359,9 @@ document.addEventListener("click", ev => {
   const ab = t.closest(".avgwb"); if (ab){ ev.preventDefault(); avgWatchPop(ab); return; }
   const sk = t.closest(".skipb"); if (sk){ ev.preventDefault(); skipPop(sk); return; }
   const hk = t.closest(".hookb"); if (hk){ ev.preventDefault(); hookPop(hk); return; }
+  const cpb = t.closest("[data-card-pop]"); if (cpb){ ev.preventDefault(); cardPop(cpb); return; }
+  const oc = t.closest("[data-open-card]"); if (oc){ const id = oc.dataset.openCard; closePop(); go("cms"); kbOpen(id); return; }
+  const op = t.closest("[data-open-post]"); if (op){ openPost(op.dataset.openPost); return; }
   if (t.closest("[data-ask-ok]")){ const fn = ASK_FN; ASK_FN = null; closePop(); if (fn) fn(); return; }
   const tgs = t.closest(".tagsb"); if (tgs){ ev.preventDefault(); tagsPop(tgs); return; }
   const sb = t.closest(".serb"); if (sb){ ev.preventDefault(); seriesPop(sb); return; }
@@ -1224,6 +1381,10 @@ document.addEventListener("click", ev => {
   const a = act.dataset.act;
   if (a === "refresh") refreshAll();
   else if (a === "pullNow") pullNow();
+  else if (a === "moreCols"){ UI.pCols = colsFew() ? "more" : "few"; saveUI(); render(); }
+  else if (a === "startClose"){ UI.start = "hide"; saveUI(); render(); toast("How it works, in the top bar, brings it back"); }
+  else if (a === "how"){ UI.start = "show"; saveUI(); if (VIEW === "posts") render(); else go("posts"); window.scrollTo({top:0}); }
+  else if (a === "toList"){ const l = $("#postList"); if (l) l.scrollIntoView({block:"start"}); }
   else if (a === "copyText"){ navigator.clipboard.writeText(act.dataset.text || "").then(() => toast("Copied"), () => toast("Couldn't copy here")); }
 });
 // A count's rate on hover (Posts tab). A finger has no hover: on the phone, or any touch, a tap opens the
@@ -1272,7 +1433,7 @@ document.addEventListener("submit", ev => {
     closePop(); if (p) savePosts([p], {r3: raw === "" ? null : +(100 - v).toFixed(2)});
   }
 });
-/* Shortcuts: 1 and 2 switch views, n adds a card (CMS), ? lists them. */
+/* Shortcuts: 1 to 3 switch views, n adds a card (CMS), ? lists them. */
 document.addEventListener("keydown", ev => {
   const t = ev.target;
   if (ev.key === "Escape" && $("#pop")){ closePop(); return; }

@@ -23,6 +23,10 @@ export type Card = {
   preprod: string; // pre-production notes and needs
   caption: string;
   comments: string[]; // the first two comments to post under it
+  // The post this card became, as `<tt|ig|yt>:<post id>` (one copy is enough; its other copies are
+  // found by pairing). '' is not linked yet (a Posted card links itself when a post carries its hook,
+  // matchCardPosts), 'none' is no post, picked by hand, so it is never linked by itself.
+  post: string;
   order: number; // place in its column, low first
   createdAt?: string;
   updatedAt?: string;
@@ -52,6 +56,9 @@ export const LIMITS = { title: 200, emoji: 16, notes: 4000, link: 1000, hook: 50
 const text = (v: unknown, max: number) => String(v ?? '').replace(/\r\n?/g, '\n').slice(0, max);
 const line = (v: unknown, max: number) => text(v, max).replace(/\s+/g, ' ').trim();
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
+// A post's key, as the Posts tab and `poststats` ids write it: tt, ig or yt, a colon, the app's post id.
+export const POST_KEY = /^(tt|ig|yt):[A-Za-z0-9_\-.~:@+]{1,180}$/;
+const postOf = (v: unknown) => { const s = String(v ?? '').trim(); return s === 'none' || POST_KEY.test(s) ? s : ''; };
 // Only web links are kept: anything else (javascript:, a bare word) is refused.
 export const link = (v: unknown): string | null => {
   const s = String(v ?? '').trim();
@@ -133,6 +140,7 @@ export function cardOf(rec: unknown, board: Board): Card {
     preprod: text(r.preprod, LIMITS.preprod),
     caption: text(r.caption, LIMITS.caption),
     comments,
+    post: postOf(r.post),
     order: typeof r.order === 'number' && Number.isFinite(r.order) ? r.order : 0,
     ...(typeof r.createdAt === 'string' ? { createdAt: r.createdAt } : {}),
     ...(typeof r.updatedAt === 'string' ? { updatedAt: r.updatedAt } : {}),
@@ -183,6 +191,11 @@ export function cardIn(patch: Record<string, unknown>, board: Board): { fields: 
     while (c.length < 2) c.push('');
     f.comments = c;
   }
+  if (has('post')) {
+    const v = String(patch.post ?? '').trim();
+    if (v && v !== 'none' && !POST_KEY.test(v)) return { error: 'post is a post key like tt:7301234567890 (tt, ig or yt, a colon, the post id), "none" for no post, or empty to let it link itself by its hook.' };
+    f.post = v;
+  }
   if (has('order')) {
     if (typeof patch.order !== 'number' || !Number.isFinite(patch.order)) return { error: 'order is a number.' };
     f.order = patch.order;
@@ -203,4 +216,36 @@ export function orderAt(siblings: Card[], index: number): number {
   if (before == null) return after! - 1;
   if (after == null) return before + 1;
   return (before + after) / 2;
+}
+
+// Words to compare, the same whatever the case, punctuation or emojis: "Wait, WHAT?! 😳" is "wait what".
+export const plainWords = (v: unknown) => String(v ?? '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+// A post as matchCardPosts sees it: its key, its date (YYYY-MM-DD), and its words (caption, the hook read
+// off its cover, a typed hook).
+export type PostText = { key: string; date: string; text: string[] };
+const PLAT_ORDER = ['tt', 'ig', 'yt'];
+
+// Posted cards with no post yet, each matched to a post whose words hold the card's hook (or its title
+// when it has no hook), at least two words of it. A card planned for a day takes the post closest to that
+// day, else the newest; a post already linked to a card is left alone, and of one video's copies the
+// TikTok one is named first (the rest are found by pairing). Returns card id to post key, only for the
+// cards it found a post for. Pure: the caller saves the result, so a link never flips by itself.
+export function matchCardPosts(cards: Card[], posts: PostText[], postedStage = 'posted'): Record<string, string> {
+  const out: Record<string, string> = {};
+  const taken = new Set(cards.map((c) => c.post).filter((k) => k && k !== 'none'));
+  const said = posts.map((p) => ({ ...p, words: ` ${p.text.map(plainWords).join('  ')} ` }));
+  const dayMs = (d: string) => Date.parse(`${d}T12:00:00Z`);
+  for (const c of cards) {
+    if (!c.id || c.post || c.status !== postedStage) continue;
+    const want = plainWords(c.hook) || plainWords(c.title);
+    if (want.split(' ').length < 2) continue;
+    const hits = said.filter((p) => !taken.has(p.key) && p.words.includes(` ${want} `));
+    if (!hits.length) continue;
+    const aim = c.posting ? dayMs(c.posting) : null;
+    hits.sort((a, b) => (aim != null ? Math.abs(dayMs(a.date) - aim) - Math.abs(dayMs(b.date) - aim) : 0) || b.date.localeCompare(a.date) || PLAT_ORDER.indexOf(a.key.slice(0, 2)) - PLAT_ORDER.indexOf(b.key.slice(0, 2)));
+    out[c.id] = hits[0].key;
+    taken.add(hits[0].key);
+  }
+  return out;
 }

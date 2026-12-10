@@ -11,6 +11,7 @@ import { handleMcp } from './mcp';
 import { loginRedirect, signedIn, tokenOk } from './auth';
 import { captionHook } from './post-meta';
 import { seriesKeyOf, seriesOf, type Series } from './series';
+import { boardOf, cardOf, matchCardPosts, type PostText } from './board';
 
 // The Pull now button's gap (/pull below).
 const PRESS_GAP_MS = 10 * 60_000;
@@ -96,7 +97,9 @@ export async function handleStationApi(request: Request, env: Env, url: URL): Pr
   if (!(await allowed(request, env, url))) return json(401, { error: 'unauthorized' });
 
   if (path === '/docs' && request.method === 'GET') {
-    const all = await allDocs(env);
+    let all = await allDocs(env);
+    // A Posted card links itself to its post the first time the page reads after the post arrives.
+    if (await linkCards(env, all)) all = await allDocs(env);
     return fresh(request, { collections: forPage(all) });
   }
 
@@ -235,6 +238,34 @@ export async function allDocs(env: Env): Promise<Record<string, Record<string, u
   const out: Record<string, Record<string, unknown>[]> = {};
   for (const r of results) (out[r.collection] ??= []).push({ id: r.id, ...JSON.parse(r.data) });
   return out;
+}
+
+// The stage a card sits in once its video is up: the template's Posted, else the board's last stage.
+export const postedStage = (stages: { key: string }[]) => (stages.find((s) => s.key === 'posted') ?? stages[stages.length - 1]).key;
+// Posted cards with no post yet get the post whose caption or hook holds the card's hook (matchCardPosts
+// in board.ts), saved on the card as `post`, so the link never flips. Runs when the page or the MCP tools
+// read. Returns true when a card was linked.
+export async function linkCards(env: Env, docs: Record<string, Record<string, unknown>[]>): Promise<boolean> {
+  const board = boardOf((docs.config ?? []).find((c) => c.id === 'board'));
+  const posted = postedStage(board.stages);
+  const cards = (docs.cards ?? []).map((c) => cardOf(c, board));
+  if (!cards.some((c) => c.status === posted && !c.post)) return false;
+  const { results } = await env.DB.prepare('SELECT provider, post_id, data FROM station_social').all<{ provider: string; post_id: string; data: string }>();
+  const extra = new Map<string, string[]>();
+  for (const r of docs.hookreads ?? []) if (r.text) (extra.get(String(r.id)) ?? extra.set(String(r.id), []).get(String(r.id))!).push(String(r.text));
+  for (const r of docs.poststats ?? []) if (r.hook) (extra.get(String(r.id)) ?? extra.set(String(r.id), []).get(String(r.id))!).push(String(r.hook));
+  const ptDate = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: env.TIME_ZONE || 'America/Los_Angeles' });
+  const posts: PostText[] = results.map((r) => {
+    const p = JSON.parse(r.data) as SocialPost, key = `${PLAT_KEY[r.provider] ?? r.provider}:${r.post_id}`;
+    return { key, date: p.createdAt ? ptDate(p.createdAt) : '', text: [p.caption ?? '', ...(extra.get(key) ?? [])] };
+  });
+  const found = Object.entries(matchCardPosts(cards, posts, posted));
+  if (!found.length) return false;
+  const at = new Date().toISOString();
+  for (const [id, post] of found) {
+    await env.DB.prepare("UPDATE station_docs SET data = json_set(data, '$.post', ?), updated_at = ? WHERE collection = 'cards' AND id = ?").bind(post, at, id).run();
+  }
+  return true;
 }
 
 async function readJson(request: Request): Promise<Record<string, unknown> | null> {

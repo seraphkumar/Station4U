@@ -17,7 +17,8 @@
 // message (or a list of them) and gets its answer as JSON; there is no
 // server-to-client stream, so GET answers 405.
 
-import { allDocs, allowed, flatPosts, merge, PLAT_KEY, POST_COLUMNS } from './station';
+import { allDocs, allowed, flatPosts, linkCards, merge, PLAT_KEY, POST_COLUMNS } from './station';
+import { growth, type GCard, type GVideo } from './growth';
 import { coverResponse, sources, type SocialPost } from './social';
 import { loginRedirect, tokenOk } from './auth';
 import { seriesIn, seriesKeyOf, seriesOf, SERIES_LIMITS, type Series } from './series';
@@ -270,7 +271,7 @@ class RpcError extends Error {
 const INSTRUCTIONS = `This Station holds its owner's short-video numbers: their TikTok, Instagram and YouTube Shorts posts (the same video often goes up on each), follower counts, and the hooks they plan to post.
 Where the numbers come from: each app is either connected through its official API (pulled every hour) or typed by the owner into a Google Sheet the Station reads every hour (overview says which under sources). Sheet numbers are only as fresh as the owner's last edit of the Sheet; say so when it matters.
 Dates and times are in the Station's time zone (Pacific unless the owner changed TIME_ZONE). "skipRate" is the share of viewers gone by 0:03 (lower is better; under 40 is good). Through the API, Instagram's is pulled and YouTube's is worked out from the watch curve two or three days after posting; those can't be typed over. TikTok's API has none, so it is typed by hand (update_post). For an app read from the Sheet every number comes from the Sheet, and one typed with update_post or on the page wins over the Sheet's until it is cleared. A post's hook is the text on screen in its first seconds: the pull reads it off the cover when it can (hookFrom "read"), else the caption's first line stands in (hookFrom "caption"); read those off the cover with post_cover and type them with update_post. Anything typed with update_post wins. Series are the owner's own names for the kinds of video they post (overview lists them, set_series changes the list, update_post puts a post in one); a post has no series until one is picked. Posts are per platform; pair a TikTok, Instagram and YouTube post by hook or posting time to treat them as one video. Numbers never prove that one thing caused another: a handful of posts is a hint, not a finding.
-The CMS tab is a board, like a kanban: stages in columns (Hook/Ideas, Greenlit Concepts, Scripts Written, Pre-Production, Production, Editing, Complete, Posted, unless the owner changed them) and one card per video idea. A card has a title, an emoji, a status (its stage), a priority, a posting date, notes, an assets folder link, an example link, the hook, the script, pre-production notes, the caption and the first two comments. Everything on the tab can be read and changed here: get_board, get_card, add_card, update_card (also moves a card between stages), delete_card, and set_board for the board's title, emoji and stages. The cards are the owner's plans: add and fill in freely when asked, but before rewriting words they wrote, show the old and the new and save on their yes. Delete a card or remove a stage only when they ask for that.
+The CMS tab is a board, like a kanban: stages in columns (Hook/Ideas, Greenlit Concepts, Scripts Written, Pre-Production, Production, Editing, Complete, Posted, unless the owner changed them) and one card per video idea. A card has a title, an emoji, a status (its stage), a priority, a posting date, notes, an assets folder link, an example link, the hook, the script, pre-production notes, the caption and the first two comments. Everything on the tab can be read and changed here: get_board, get_card, add_card, update_card (also moves a card between stages), delete_card, and set_board for the board's title, emoji and stages. The cards are the owner's plans: add and fill in freely when asked, but before rewriting words they wrote, show the old and the new and save on their yes. Delete a card or remove a stage only when they ask for that. A card in Posted links itself to its post (the card's \`post\`) once a post's caption or hook holds the card's hook; list_posts and get_post give each post's \`card\`, and update_card can set \`post\` by hand. The tool growth gives the Growth tab's numbers: this 30 days against the 30 before, the top posts with their scripts, and what changed per series.
 Never invent a number. If a field is null, it is unknown.`;
 
 async function handle(method: string, params: Record<string, unknown>, env: Env): Promise<unknown> {
@@ -430,7 +431,7 @@ const TOOLS: Tool[] = [
   {
     name: 'list_posts',
     title: 'List posts',
-    description: 'Posts newest first, one row per platform, with the pulled numbers and the typed ones (skipRate, series, notes; null is unknown). Filter by platform, series, dates or a word in the hook.',
+    description: 'Posts newest first, one row per platform, with the pulled numbers and the typed ones (skipRate, series, notes; null is unknown), and `card`: the CMS card the video was made from (id, title, hook, script), null when none is linked. Filter by platform, series, dates or a word in the hook.',
     readOnly: true,
     inputSchema: {
       type: 'object',
@@ -456,19 +457,34 @@ const TOOLS: Tool[] = [
         (!since || String(p.date) >= since) && (!until || String(p.date) <= until) &&
         (!q || String(p.hook ?? '').toLowerCase().includes(q)),
       );
-      return { total: rows.length, posts: rows.slice(0, int(a.limit, 40, 200)) };
+      return { total: rows.length, posts: await withCards(env, all, rows.slice(0, int(a.limit, 40, 200))) };
     },
   },
   {
     name: 'get_post',
     title: 'Get a post',
-    description: 'One post by platform and post id, with everything the Station has on it (null is unknown).',
+    description: 'One post by platform and post id, with everything the Station has on it (null is unknown), and `card`: the CMS card it was made from (id, title, hook, script), null when none is linked.',
     readOnly: true,
     inputSchema: { type: 'object', properties: { platform: { type: 'string', enum: ['tiktok', 'instagram', 'youtube'] }, postId: { type: 'string' } }, required: ['platform', 'postId'], additionalProperties: false },
     run: async (a, env) => {
-      const p = (await posts(env)).find((x) => x.platform === str(a.platform) && String(x.postId) === str(a.postId));
+      const all = await posts(env);
+      const p = all.find((x) => x.platform === str(a.platform) && String(x.postId) === str(a.postId));
       if (!p) throw new Error('No such post');
-      return p;
+      return (await withCards(env, all, [p]))[0];
+    },
+  },
+  {
+    name: 'growth',
+    title: 'Growth',
+    description: "The Growth tab's numbers: the last 30 days against the 30 before (posts made, median views, median skip rate where lower is better, median shares per 100 views; a side with no number stays null), the top 5 videos of the last 30 days by views and by shares per 100 views, each with the CMS card it was made from (hook and script) or null, and per series the median views this period and last (only series with 3 or more videos on both sides). A video is counted once across its apps; YouTube's skip rate is left out. Small samples are hints, not proof: never say one thing caused another.",
+    readOnly: true,
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    run: async (_a, env) => {
+      const [all, { cards }] = await Promise.all([posts(env), loadBoard(env)]);
+      const g = growth(videosOf(all, cards), pacificDate());
+      // The chart's points stay on the page; the median line's last value is enough here.
+      const { points, median, ...rest } = g;
+      return { ...rest, runningMedianViews: median.at(-1)?.views ?? null };
     },
   },
   {
@@ -588,6 +604,8 @@ const TOOLS: Tool[] = [
 /* ---------- the CMS board (board.ts): every part of the tab, through MCP ---------- */
 
 async function loadBoard(env: Env): Promise<{ board: Board; cards: Card[] }> {
+  // A Posted card whose post has arrived links itself first (station.ts linkCards).
+  await linkCards(env, await allDocs(env));
   const { results } = await env.DB.prepare("SELECT collection, id, data FROM station_docs WHERE collection = 'cards' OR (collection = 'config' AND id = 'board')").all<{ collection: string; id: string; data: string }>();
   const cfg = results.find((r) => r.collection === 'config');
   const board = boardOf(cfg ? JSON.parse(cfg.data) : null);
@@ -597,6 +615,40 @@ async function loadBoard(env: Env): Promise<{ board: Board; cards: Card[] }> {
 async function boardCounts(env: Env): Promise<Rec> {
   const { board, cards } = await loadBoard(env);
   return { title: board.title, cards: cards.length, byStage: Object.fromEntries(board.stages.map((s) => [s.name, inStage(cards, s.key).length])) };
+}
+// A post's key the way cards and poststats write it (tt:<id>), and every key of its video's copies.
+const postKey = (p: Rec) => `${PLAT_KEY[String(p.platform)]}:${p.postId}`;
+const cardLine = (c: Card): GCard => ({ id: c.id ?? '', title: c.title, hook: c.hook, script: c.script });
+// Each post with the CMS card it was made from (`card`: id, title, hook, script; null when none is linked).
+// A card names one copy; the other apps' copies of the same video carry it too.
+async function withCards(env: Env, all: Rec[], rows: Rec[]): Promise<Rec[]> {
+  const { cards } = await loadBoard(env);
+  const byPost = new Map(cards.filter((c) => c.post && c.post !== 'none').map((c) => [c.post, c]));
+  if (!byPost.size) return rows.map((p) => ({ ...p, card: null }));
+  return rows.map((p) => {
+    const c = [p, ...twinsOf(all, p)].map((x) => byPost.get(postKey(x))).find(Boolean);
+    return { ...p, card: c ? cardLine(c) : null };
+  });
+}
+// The posts as videos for growth.ts: each post with its other apps' copies, counted once.
+function videosOf(all: Rec[], cards: Card[]): GVideo[] {
+  const byPost = new Map(cards.filter((c) => c.post && c.post !== 'none').map((c) => [c.post, c]));
+  const used = new Set<Rec>(), out: GVideo[] = [];
+  const order = ['tiktok', 'instagram', 'youtube'];
+  for (const p of all) {
+    if (used.has(p)) continue;
+    const copies = [p, ...twinsOf(all, p).filter((q) => !used.has(q))].sort((a, b) => order.indexOf(String(a.platform)) - order.indexOf(String(b.platform)));
+    copies.forEach((q) => used.add(q));
+    const n = (v: unknown) => (typeof v === 'number' ? v : null);
+    const card = copies.map((q) => byPost.get(postKey(q))).find(Boolean);
+    out.push({
+      key: postKey(copies[0]), date: String(copies[0].date ?? ''), hook: String(copies.map((q) => q.hook).find(Boolean) ?? ''),
+      series: String(copies.map((q) => q.series).find(Boolean) ?? ''),
+      copies: copies.map((q) => ({ plat: PLAT_KEY[String(q.platform)], views: n(q.views), skip: n(q.skipRate), shares: n(q.shares), likes: n(q.likes) })),
+      card: card ? cardLine(card) : null,
+    });
+  }
+  return out;
 }
 const cardBrief = (c: Card) => ({ id: c.id, title: c.title, emoji: c.emoji, status: c.status, priority: c.priority || null, posting: c.posting || null });
 const CARD_FIELDS = {
@@ -613,6 +665,7 @@ const CARD_FIELDS = {
   preprod: { type: 'string', description: 'Pre-production notes and needs: props, people, places, shots.' },
   caption: { type: 'string', description: 'The caption to post with it.' },
   comments: { type: 'array', items: { type: 'string' }, maxItems: 2, description: 'The first two comments to post under it.' },
+  post: { type: 'string', description: 'The post this card became: a post key, tt:<post id>, ig:<post id> or yt:<post id> (list_posts gives platform and postId; one copy is enough). "none" for no post. Empty lets a Posted card link itself to the post whose caption or hook holds its hook, which the Station does on its own.' },
   position: { type: 'string', enum: ['top', 'bottom'], description: "Where in its stage's column the card goes. Default: bottom for a new or moved card, unchanged otherwise." },
 } as const;
 

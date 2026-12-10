@@ -226,7 +226,9 @@ Then offer to add their first few video ideas to the board as cards (`add_card`)
 
 ## Step 9. On the phone
 
-Open `https://ADDRESS/station` in Safari, sign in, Share, Add to Home Screen.
+Open `https://ADDRESS/station` in Safari, sign in, Share, Add to Home Screen. On Android: Chrome, the menu (three dots), Add to Home screen.
+
+If they want to see every tab with numbers in it before their own posts arrive, they can try the sample data on their computer: `npm run demo`, then `npm run preview`, then open http://localhost:8787/station. It only touches the local copy, never the live Station, and `npm run demo -- --clear` takes it out.
 
 ## When something goes wrong
 
