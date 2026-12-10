@@ -43,12 +43,18 @@ export async function handleStationPage(request: Request, env: Env, url: URL): P
     });
   }
   const res = await env.ASSETS.fetch(request);
-  const out = new Response(res.body, res);
+  let out = new Response(res.body, res);
+  // The demo says so at the top of the page, with the way to get your own.
+  if (env.DEMO === '1' && (res.headers.get('Content-Type') || '').includes('text/html')) {
+    out = new HTMLRewriter().on('body', { element: (b) => { b.prepend(DEMO_BAR, { html: true }); } }).transform(out);
+  }
   for (const [k, v] of Object.entries(HEADERS)) out.headers.set(k, v);
   // Built files have a hash in their name, so they can be kept; the page can't.
   if (url.pathname.startsWith('/station/assets/') && res.ok) out.headers.set('Cache-Control', 'private, max-age=31536000, immutable');
   return out;
 }
+
+const DEMO_BAR = '<div class="demo-bar" role="note">Demo with made-up numbers. Try anything: changes are open to everyone. <a href="https://github.com/seraphkumar/Station4U" target="_blank" rel="noopener">Get your own Station</a></div>';
 
 const manifest = (start: string, name: string) => ({
   name,
@@ -102,6 +108,9 @@ export async function handleStationApi(request: Request, env: Env, url: URL): Pr
     if (await linkCards(env, all)) all = await allDocs(env);
     return fresh(request, { collections: forPage(all) });
   }
+
+  // The demo has no apps to connect and nothing to pull.
+  if (env.DEMO === '1' && (path.startsWith('/connect/') || path === '/pull')) return json(403, { error: 'demo', message: 'This is a demo with sample data, so it pulls nothing.' });
 
   const conn = path.match(/^\/connect\/(tiktok|instagram|youtube)(\/callback)?$/);
   if (conn) {
@@ -295,6 +304,8 @@ export async function allowed(request: Request, env: Env, _url: URL): Promise<bo
   // The local preview server has no Access in front of it. STATION_DEV is set only in .dev.vars, which
   // `wrangler deploy` never uploads.
   if (env.STATION_DEV === '1') return true;
+  // A public demo with sample data (DEMO in wrangler.demo.jsonc) is open to anyone with the link.
+  if (env.DEMO === '1') return true;
   // The Station's own password login (auth.ts).
   if (await signedIn(request, env)) return true;
   // Cloudflare Access in front, for anyone who set it up.

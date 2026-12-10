@@ -44,6 +44,7 @@ export default {
   // Sheet); any other minute, only the apps with a post at its 1, 6, 24 or 48 hour
   // mark right now (markPulls), so each post is read at its own marks.
   async scheduled(event, env, ctx): Promise<void> {
+    if (env.DEMO === '1') return; // the demo has sample data only
     const at = new Date(Math.floor(event.scheduledTime / 60_000) * 60_000);
     if (at.getUTCMinutes() !== PULL_MINUTE) {
       ctx.waitUntil(

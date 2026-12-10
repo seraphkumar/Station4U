@@ -2,6 +2,8 @@
 
 **Plan a video, post it, and see what it did, in one private place.**
 
+**Try the live demo:** https://station4u-demo.seraphkumar-site.workers.dev (made-up numbers, no login, works on your phone too).
+
 Station4U is a dashboard for people who post short videos. It keeps your TikToks, Instagram Reels and YouTube Shorts in one list, links each post back to the hook and script you planned it from, and shows you what grew over the last month.
 
 ![The Posts tab: every video in one list, with its skip rate, shares and views on each app](docs/posts.png)

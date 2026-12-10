@@ -55,3 +55,6 @@ Tabs in order: Posts, CMS, Growth (keys 1 to 3; Posts opens first; all three on 
 - **Growth** (`vGrowth`): four tiles (posts made, median views, median skip rate where lower is better, median shares per 100 views, each against the 30 days before and blank when a side has none), one chart of every video's views with a running median of 7 (plain SVG), the top 5 of the last 30 days by views or shares (`UI.gTop`) with each one's card script, and What changed per series (only series with 3 videos on both sides). A video counts once across its apps; YouTube's skip rate is left out. Under 3 videos it says what to do instead. The MCP tool `growth` returns the same.
 - Every toggle is remembered in `UI_KEYS`.
 
+## The public demo
+
+https://station4u-demo.seraphkumar-site.workers.dev, the kit's owner's demo with sample data: its own Worker and database (`wrangler.demo.jsonc`, not in git), `DEMO=1` (no login, no pulls or app connections, a note at the top of the page; the MCP server stays shut without secrets). Reset its data with `node scripts/demo.mjs --demo-site`; deploy it with `npx vite build && npx wrangler deploy -c wrangler.demo.jsonc`. A student's own Station never sets `DEMO`.

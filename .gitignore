@@ -8,3 +8,4 @@ dist/
 .claude/settings.local.json
 worker-configuration.d.ts
 wrangler.dev.jsonc
+wrangler.demo.jsonc

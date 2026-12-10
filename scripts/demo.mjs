@@ -19,6 +19,10 @@ import { join } from 'node:path';
 const args = process.argv.slice(2);
 if (args.includes('--remote')) { console.error('demo: sample data only goes in the local database. Nothing was written.'); process.exit(1); }
 const clear = args.includes('--clear');
+// --demo-site: the public demo Station (wrangler.demo.jsonc, a Worker and database of its own with DEMO set),
+// never the owner's own Station.
+const site = args.includes('--demo-site');
+const where = site ? ['-c', 'wrangler.demo.jsonc', '--remote'] : ['--local'];
 
 const q = (v) => `'${String(v).replace(/'/g, "''")}'`;
 const json = (o) => q(JSON.stringify(o));
@@ -137,8 +141,8 @@ const file = join(dir, 'demo.sql');
 writeFileSync(file, sql.join('\n') + '\n');
 const run = (cmd) => execFileSync('npx', cmd, { stdio: ['ignore', 'pipe', 'pipe'] });
 try {
-  run(['wrangler', 'd1', 'migrations', 'apply', 'DB', '--local']);
-  run(['wrangler', 'd1', 'execute', 'DB', '--local', `--file=${file}`]);
+  run(['wrangler', 'd1', 'migrations', 'apply', 'DB', ...where]);
+  run(['wrangler', 'd1', 'execute', 'DB', ...where, `--file=${file}`]);
 } catch (e) {
   console.error('demo: the local database could not be written.\n' + String(e.stderr || e.message).split('\n').slice(-6).join('\n'));
   process.exit(1);
