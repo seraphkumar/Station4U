@@ -844,3 +844,11 @@ dialog.dlg:has(.kb-form){width:min(680px,calc(100vw - 48px))}
 .demo-bar{position:relative;z-index:40;padding:8px 16px;text-align:center;font-size:13px;line-height:1.4;color:var(--ink);background:var(--accent-soft)}
 .demo-bar a{color:var(--link);font-weight:600;text-decoration:none;white-space:nowrap}
 .demo-bar a:hover{text-decoration:underline}
+
+/* How it works sheet (howDlg in app.js). */
+.how .how-steps{margin:0}
+.how-h{font-size:15px;font-weight:600;margin:4px 0 -8px}
+.how-dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.how-dl dt{font-weight:600}
+.how-dl dd{margin:0;color:var(--ink2)}
+.how .kb-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}

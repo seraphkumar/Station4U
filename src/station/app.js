@@ -1315,6 +1315,32 @@ document.addEventListener("drop", ev => {
 });
 document.addEventListener("dragend", () => { KB_DRAG = null; kbClearDrop(); });
 const opt = (v, l, cur) => `<option value="${esc(v)}" ${String(cur||"")===String(v)?"selected":""}>${esc(l)}</option>`;
+// How it works (top bar): the loop, what the numbers mean and where to read more, in a sheet. Each step
+// goes to its tab; Show Start here brings the strip back on Posts if it was closed.
+function howDlg(){
+  const d = dlg();
+  const step = (n, name, where, line, go) => `<li><button type="button" class="start-step" ${go ? `data-go="${go}"` : 'data-act="howStart"'}><span class="start-n" aria-hidden="true">${n}</span><span class="start-t"><b>${name}</b>${where ? ` <span class="muted">on ${where}</span>` : ""}</span><span class="start-l">${line}</span></button></li>`;
+  d.innerHTML = `<form method="dialog" class="kb-form how">
+    <div class="dlg-h"><h3 id="dlgT">How it works</h3><button class="btn plain" type="submit">Done</button></div>
+    <div class="dlg-b">
+      <p>Plan a video, post it, and see what it did, in one place. Three steps, over and over:</p>
+      <ol class="start-steps how-steps">
+        ${step(1, "Plan", "CMS", "Each video idea is a card. Write its hook, script and caption, and move it through the stages to Posted.", "cms")}
+        ${step(2, "Post", "", "Post on your apps as usual. Every hour the Station pulls the numbers, and links each Posted card to the post with its hook.", "posts")}
+        ${step(3, "Learn", "Growth", "The last 30 days against the 30 before, your top 5 posts with their scripts, and which series went up.", "growth")}
+      </ol>
+      <h4 class="how-h">The numbers on Posts</h4>
+      <dl class="how-dl">
+        <dt>Skip rate</dt><dd>The share of viewers gone by 0:03. Lower is better.</dd>
+        <dt>Share rate</dt><dd>Shares per 100 views.</dd>
+        <dt>Views</dt><dd>Views on each app. More numbers shows the rest.</dd>
+      </dl>
+      <h4 class="how-h">With Claude</h4>
+      <p class="muted">Claude can do all of it through the connector. Try "Add a card for a hook about finals week" or "Which scripts did best this month?"</p>
+      <div class="kb-foot"><a class="btn" href="https://github.com/seraphkumar/Station4U/blob/main/docs/Station4U-Manual.pdf" target="_blank" rel="noopener">Read the manual</a><button class="btn primary" type="button" data-act="howStart">Show Start here</button></div>
+    </div></form>`;
+  if (!d.open) d.showModal();
+}
 function closeDlg(){ const el = dlg(); if (el.open) el.close(); }
 
 /* ---------- live numbers ---------- */
@@ -1373,7 +1399,7 @@ document.addEventListener("click", ev => {
   if (t.closest("[data-pop-close]")){ setTimeout(closePop); return; }
   if ($("#pop") && !t.closest("#pop")) closePop();
   if (t === dlg()){ closeDlg(); return; }
-  const goEl = t.closest("[data-go]"); if (goEl){ ev.preventDefault(); go(goEl.dataset.go); return; }
+  const goEl = t.closest("[data-go]"); if (goEl){ ev.preventDefault(); if (goEl.closest("#cmsDlg")) closeDlg(); go(goEl.dataset.go); if (goEl.closest(".how")) window.scrollTo({top:0}); return; }
   // Posts: a column header sorts by it; tapping the sorted one again goes back to newest first.
   const so = t.closest("[data-sort]"); if (so){ UI.pSort = UI.pSort === so.dataset.sort ? "new" : so.dataset.sort; saveUI(); transition(() => render(true)); return; }
   const seg = t.closest("[data-seg]"); if (seg){ UI[seg.dataset.seg] = seg.dataset.val; saveUI(); transition(() => render(true)); return; }
@@ -1383,7 +1409,8 @@ document.addEventListener("click", ev => {
   else if (a === "pullNow") pullNow();
   else if (a === "moreCols"){ UI.pCols = colsFew() ? "more" : "few"; saveUI(); render(); }
   else if (a === "startClose"){ UI.start = "hide"; saveUI(); render(); toast("How it works, in the top bar, brings it back"); }
-  else if (a === "how"){ UI.start = "show"; saveUI(); if (VIEW === "posts") render(); else go("posts"); window.scrollTo({top:0}); }
+  else if (a === "how") howDlg();
+  else if (a === "howStart"){ closeDlg(); UI.start = "show"; saveUI(); if (VIEW === "posts") render(); else go("posts"); window.scrollTo({top:0}); }
   else if (a === "toList"){ const l = $("#postList"); if (l) l.scrollIntoView({block:"start"}); }
   else if (a === "copyText"){ navigator.clipboard.writeText(act.dataset.text || "").then(() => toast("Copied"), () => toast("Couldn't copy here")); }
 });
